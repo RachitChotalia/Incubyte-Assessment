@@ -1,0 +1,14 @@
+{
+  "name": "event-ticket-booking-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack Event Ticket Booking System (Modular Monolith + React SPA)",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test:backend": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test",
+    "test": "npm run test:backend && npm run test:frontend",
+    "build": "npm --prefix frontend run build"
+  }
+}
