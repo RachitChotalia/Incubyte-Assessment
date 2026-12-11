@@ -64,12 +64,12 @@ function timingSafeStringEqual(a, b) {
 
 function verifyRequestOrigin(req, allowedOrigin) {
   const origin = req.get('origin');
-  if (origin) {
+  if (origin !== undefined) {
     return origin === allowedOrigin;
   }
 
   const referer = req.get('referer');
-  if (referer) {
+  if (referer !== undefined) {
     try {
       return new URL(referer).origin === allowedOrigin;
     } catch {

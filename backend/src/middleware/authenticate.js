@@ -2,6 +2,9 @@ import jwt from 'jsonwebtoken';
 import { UnauthorizedError } from '../errors/AppError.js';
 import { createUsersRepository } from '../modules/users/users.repository.js';
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 /**
  * Verify HTTP-only JWT cookie (`access_token`), enforce HS256, and check DB tokenVersion.
  */
@@ -27,7 +30,9 @@ export function createAuthenticateMiddleware({
     if (
       !payload ||
       typeof payload.sub !== 'string' ||
-      typeof payload.tokenVersion !== 'number'
+      !UUID_REGEX.test(payload.sub) ||
+      !Number.isInteger(payload.tokenVersion) ||
+      payload.tokenVersion < 1
     ) {
       return next(new UnauthorizedError('Invalid authentication token payload'));
     }

@@ -46,15 +46,24 @@ export function createAuthController({ env, authService }) {
     res.clearCookie('csrf_token', cookieOptions);
   }
 
+  function setNoStoreHeaders(res) {
+    res.set({
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      Pragma: 'no-cache',
+    });
+  }
+
   return {
     getCsrf(_req, res) {
       const csrfToken = authService.issueCsrfToken();
+      setNoStoreHeaders(res);
       res.cookie('csrf_token', csrfToken, cookieOptions);
       return res.status(200).json({ csrfToken });
     },
 
     async register(req, res) {
       const result = await authService.register(req.validated.body);
+      setNoStoreHeaders(res);
       setAuthCookies(res, result);
       return res.status(201).json({
         user: result.user,
@@ -64,6 +73,7 @@ export function createAuthController({ env, authService }) {
 
     async login(req, res) {
       const result = await authService.login(req.validated.body);
+      setNoStoreHeaders(res);
       setAuthCookies(res, result);
       return res.status(200).json({
         user: result.user,
@@ -77,6 +87,7 @@ export function createAuthController({ env, authService }) {
         ? existingCsrf
         : authService.issueCsrfToken();
 
+      setNoStoreHeaders(res);
       res.cookie('csrf_token', csrfToken, cookieOptions);
       return res.status(200).json({
         user: req.user,

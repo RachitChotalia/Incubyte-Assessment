@@ -16,6 +16,7 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 export function createApp({
   env = loadEnv(),
   checkDbHealth = checkDatabaseHealth,
+  usersRepository,
   apiRateLimitMax,
   authRateLimitMax,
   configureRoutes,
@@ -57,7 +58,7 @@ export function createApp({
   });
 
   apiRouter.use(createCsrfMiddleware(env));
-  apiRouter.use('/auth', createAuthRouter({ env, authLimiter }));
+  apiRouter.use('/auth', createAuthRouter({ env, authLimiter, usersRepository }));
 
   if (typeof configureRoutes === 'function') {
     configureRoutes(apiRouter);

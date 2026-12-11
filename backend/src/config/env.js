@@ -36,14 +36,14 @@ const envSchema = z.object({
   DIRECT_URL: z.preprocess(emptyToUndefined, postgresUrlSchema.optional()),
   JWT_SECRET: z
     .string({ required_error: 'is required' })
-    .min(32, 'must be at least 32 characters'),
+    .refine((value) => value.trim().length >= 32, 'must be at least 32 characters'),
   JWT_EXPIRES_IN: z.preprocess(
     emptyToUndefined,
     z.string().trim().min(1).default('2h'),
   ),
   CSRF_SECRET: z
     .string({ required_error: 'is required' })
-    .min(32, 'must be at least 32 characters'),
+    .refine((value) => value.trim().length >= 32, 'must be at least 32 characters'),
   CORS_ORIGIN: z
     .string({ required_error: 'is required' })
     .trim()
