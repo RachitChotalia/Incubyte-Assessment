@@ -9,6 +9,7 @@ import { createCsrfMiddleware } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRateLimiters } from './middleware/rateLimiter.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createEventsRouter } from './modules/events/events.routes.js';
 
 /**
  * Construct and configure the Express application without binding a network port.
@@ -59,6 +60,7 @@ export function createApp({
 
   apiRouter.use(createCsrfMiddleware(env));
   apiRouter.use('/auth', createAuthRouter({ env, authLimiter, usersRepository }));
+  apiRouter.use('/events', createEventsRouter({ env, usersRepository }));
 
   if (typeof configureRoutes === 'function') {
     configureRoutes(apiRouter);
