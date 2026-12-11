@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { ConflictError, NotFoundError } from '../../errors/AppError.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../../errors/AppError.js';
 import { createEventsRepository } from './events.repository.js';
 
 export function formatEvent(event) {
@@ -30,6 +30,30 @@ export function createEventsService({
   }
 
   return {
+    async listEvents({ includePast = false } = {}, currentUser) {
+      if (includePast && currentUser?.role !== 'ADMIN') {
+        throw new ForbiddenError('Only admins can view past events');
+      }
+      const events = await eventsRepository.findMany({ includePast });
+      return events.map(formatEvent);
+    },
+
+    async searchEvents(filters = {}) {
+      const events = await eventsRepository.findMany({
+        includePast: false,
+        filters,
+      });
+      return events.map(formatEvent);
+    },
+
+    async getEventById(id) {
+      const event = await eventsRepository.findActiveById(id);
+      if (!event) {
+        throw new NotFoundError('Event not found');
+      }
+      return formatEvent(event);
+    },
+
     async createEvent(data) {
       await assertUniqueEventCode(data.eventCode);
 

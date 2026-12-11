@@ -2,6 +2,43 @@ import { getPrismaClient } from '../../config/db.js';
 
 export function createEventsRepository(prisma = getPrismaClient()) {
   return {
+    findMany({ includePast = false, filters = {} } = {}) {
+      const now = new Date();
+      const dateTimeFilter = {
+        ...(!includePast ? { gt: now } : {}),
+        ...(filters.startDate ? { gte: filters.startDate } : {}),
+        ...(filters.endDate ? { lte: filters.endDate } : {}),
+      };
+
+      const ticketPriceFilter = {
+        ...(filters.minPrice !== undefined ? { gte: filters.minPrice } : {}),
+        ...(filters.maxPrice !== undefined ? { lte: filters.maxPrice } : {}),
+      };
+
+      return prisma.event.findMany({
+        where: {
+          deletedAt: null,
+          ...(Object.keys(dateTimeFilter).length > 0 ? { dateTime: dateTimeFilter } : {}),
+          ...(Object.keys(ticketPriceFilter).length > 0 ? { ticketPrice: ticketPriceFilter } : {}),
+          ...(filters.name ? { name: { contains: filters.name, mode: 'insensitive' } } : {}),
+          ...(filters.venue ? { venue: { contains: filters.venue, mode: 'insensitive' } } : {}),
+          ...(filters.category
+            ? { category: { equals: filters.category, mode: 'insensitive' } }
+            : {}),
+          ...(filters.q
+            ? {
+                OR: [
+                  { name: { contains: filters.q, mode: 'insensitive' } },
+                  { venue: { contains: filters.q, mode: 'insensitive' } },
+                  { eventCode: { contains: filters.q, mode: 'insensitive' } },
+                ],
+              }
+            : {}),
+        },
+        orderBy: { dateTime: 'asc' },
+      });
+    },
+
     findActiveById(id) {
       return prisma.event.findFirst({
         where: {

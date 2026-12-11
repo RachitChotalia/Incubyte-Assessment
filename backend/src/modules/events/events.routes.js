@@ -10,6 +10,8 @@ import {
   addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
+  listEventsSchema,
+  searchEventsSchema,
   updateEventSchema,
 } from './events.validation.js';
 
@@ -24,6 +26,10 @@ export function createEventsRouter({
   const controller = createEventsController({ eventsService });
 
   router.use(authenticate);
+
+  router.get('/', validate(listEventsSchema), controller.list);
+  router.get('/search', validate(searchEventsSchema), controller.search);
+  router.get('/:id', validate(eventIdParamSchema), controller.getById);
 
   router.post(
     '/',
