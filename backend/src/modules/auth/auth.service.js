@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { ConflictError, UnauthorizedError } from '../../errors/AppError.js';
@@ -5,9 +6,6 @@ import { generateSignedCsrfToken } from '../../middleware/csrf.js';
 import { createUsersRepository } from '../users/users.repository.js';
 
 const DEFAULT_BCRYPT_ROUNDS = 10;
-// Precomputed valid bcrypt hash used to equalize timing when login email is absent
-const DUMMY_PASSWORD_HASH =
-  '$2b$10$CwTycUXWue0Thq9StjUM0uJ8h7Z3yQz6vW9z8X0H2F4V6b8N0q1eW';
 
 function sanitizeUser(user) {
   return {
@@ -39,6 +37,8 @@ export function createAuthService({
   usersRepository = createUsersRepository(),
   bcryptRounds = DEFAULT_BCRYPT_ROUNDS,
 } = {}) {
+  const dummyHashPromise = bcrypt.hash(crypto.randomBytes(16).toString('hex'), bcryptRounds);
+
   return {
     issueCsrfToken() {
       return generateSignedCsrfToken(env.CSRF_SECRET);
@@ -70,7 +70,7 @@ export function createAuthService({
 
     async login({ email, password }) {
       const user = await usersRepository.findAuthByEmail(email);
-      const hashToCheck = user ? user.passwordHash : DUMMY_PASSWORD_HASH;
+      const hashToCheck = user ? user.passwordHash : await dummyHashPromise;
       const passwordValid = await bcrypt.compare(password, hashToCheck);
 
       if (!user || !passwordValid) {

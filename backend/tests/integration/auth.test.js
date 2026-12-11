@@ -7,23 +7,7 @@ import { loadEnv } from '../../src/config/env.js';
 import { authenticate } from '../../src/middleware/authenticate.js';
 import { requireOwnership, requireRole } from '../../src/middleware/authorize.js';
 import { resetTestDatabase } from '../helpers/testDb.js';
-
-function extractCookies(setCookieHeaders = []) {
-  const parsed = {};
-  for (const header of setCookieHeaders) {
-    const [pair] = header.split(';');
-    const eqIndex = pair.indexOf('=');
-    if (eqIndex > 0) {
-      parsed[pair.slice(0, eqIndex).trim()] = decodeURIComponent(pair.slice(eqIndex + 1).trim());
-    }
-  }
-  return parsed;
-}
-
-async function fetchCsrf(agent) {
-  const res = await agent.get('/api/auth/csrf');
-  return res.body.csrfToken;
-}
+import { extractCookies, fetchCsrf } from '../helpers/authHelper.js';
 
 describe('Authentication, Authorization & Security Integration (Chapter 4)', () => {
   const env = loadEnv();
@@ -66,6 +50,7 @@ describe('Authentication, Authorization & Security Integration (Chapter 4)', () 
 
     expect(accessCookieHeader).toContain('HttpOnly');
     expect(accessCookieHeader).toContain('SameSite=Lax');
+    expect(accessCookieHeader).toContain('Max-Age=7200');
     expect(csrfCookieHeader).toContain('HttpOnly');
 
     const dbUser = await prisma.user.findUnique({ where: { email: 'alice@example.com' } });
@@ -253,6 +238,29 @@ describe('Authentication, Authorization & Security Integration (Chapter 4)', () 
       .set('Origin', 'https://attacker.example.com')
       .send({ name: 'Test', email: 'evil@example.com', password: 'Password123!' });
     expect(evilOriginRes.status).toBe(403);
+
+    // Register valid user and confirm Authorization Bearer header alone & tampered cookies are rejected
+    const regRes = await agent
+      .post('/api/auth/register')
+      .set('X-CSRF-Token', csrfToken)
+      .send({ name: 'Cookie User', email: 'cookieonly@example.com', password: 'Password123!' });
+    const cookies = extractCookies(regRes.headers['set-cookie']);
+
+    const bearerOnlyRes = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${cookies.access_token}`);
+    expect(bearerOnlyRes.status).toBe(401);
+
+    const tamperedCookieRes = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', `access_token=${cookies.access_token.slice(0, -4)}zzzz`);
+    expect(tamperedCookieRes.status).toBe(401);
+
+    // Logout without valid CSRF token must be blocked with 403
+    const logoutNoCsrfRes = await request(app)
+      .post('/api/auth/logout')
+      .set('Cookie', `access_token=${cookies.access_token}; csrf_token=${cookies.csrf_token}`);
+    expect(logoutNoCsrfRes.status).toBe(403);
   });
 
   it('sets Secure cookie attribute when NODE_ENV is production and enforces auth rate limiting', async () => {

@@ -1,5 +1,25 @@
 import { verifySignedCsrfToken } from '../../middleware/csrf.js';
 
+function parseDurationMs(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value * 1000;
+  }
+  if (typeof value !== 'string') return undefined;
+
+  const match = value.trim().match(/^(\d+)([smhd])$/i);
+  if (!match) return undefined;
+
+  const amount = Number(match[1]);
+  const unit = match[2].toLowerCase();
+  const multipliers = {
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000,
+  };
+  return amount * multipliers[unit];
+}
+
 function getCookieOptions(env) {
   return {
     httpOnly: true,
@@ -11,9 +31,13 @@ function getCookieOptions(env) {
 
 export function createAuthController({ env, authService }) {
   const cookieOptions = getCookieOptions(env);
+  const accessMaxAge = parseDurationMs(env.JWT_EXPIRES_IN);
 
   function setAuthCookies(res, { accessToken, csrfToken }) {
-    res.cookie('access_token', accessToken, cookieOptions);
+    res.cookie('access_token', accessToken, {
+      ...cookieOptions,
+      ...(accessMaxAge ? { maxAge: accessMaxAge } : {}),
+    });
     res.cookie('csrf_token', csrfToken, cookieOptions);
   }
 
