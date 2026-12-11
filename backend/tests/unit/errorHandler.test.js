@@ -102,4 +102,22 @@ describe('errorHandler middleware', () => {
     expect(JSON.stringify(res.body)).not.toContain('password_hash');
     expect(JSON.stringify(res.body)).not.toContain('stack');
   });
+
+  it('maps payload too large errors to 413 PAYLOAD_TOO_LARGE', () => {
+    const res = createMockRes();
+    const payloadErr = Object.assign(new Error('request entity too large'), {
+      status: 413,
+      type: 'entity.too.large',
+    });
+
+    errorHandler(payloadErr, {}, res, vi.fn());
+
+    expect(res.statusCode).toBe(413);
+    expect(res.body).toEqual({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request payload exceeds size limit',
+      },
+    });
+  });
 });

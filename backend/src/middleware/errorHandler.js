@@ -55,6 +55,10 @@ export function errorHandler(err, _req, res, _next) {
     return sendErrorResponse(res, 400, 'INVALID_JSON', 'Malformed JSON request body');
   }
 
+  if (err?.type === 'entity.too.large' || err?.status === 413) {
+    return sendErrorResponse(res, 413, 'PAYLOAD_TOO_LARGE', 'Request payload exceeds size limit');
+  }
+
   if (err?.name === 'JsonWebTokenError' || err?.name === 'TokenExpiredError') {
     return sendErrorResponse(res, 401, 'UNAUTHORIZED', 'Invalid or expired authentication token');
   }

@@ -12,7 +12,10 @@ export function startServer() {
     console.log(`Server listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
 
+  let isShuttingDown = false;
   const shutdown = (signal) => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
     console.log(`Received ${signal}, shutting down gracefully...`);
     server.close(async () => {
       await disconnectPrisma();
