@@ -92,7 +92,7 @@ describe('Authentication, Authorization & Security Integration (Chapter 4)', () 
     expect(escalationRes.body.error.code).toBe('VALIDATION_ERROR');
     expect(await prisma.user.findUnique({ where: { email: 'hacker@example.com' } })).toBeNull();
 
-    await agent
+    const firstReg = await agent
       .post('/api/auth/register')
       .set('X-CSRF-Token', csrfToken)
       .send({
@@ -103,7 +103,7 @@ describe('Authentication, Authorization & Security Integration (Chapter 4)', () 
 
     const dupRes = await agent
       .post('/api/auth/register')
-      .set('X-CSRF-Token', csrfToken)
+      .set('X-CSRF-Token', firstReg.body.csrfToken)
       .send({
         name: 'Second User',
         email: 'DUP@example.com',
@@ -118,7 +118,7 @@ describe('Authentication, Authorization & Security Integration (Chapter 4)', () 
     const agent = request.agent(app);
     let csrfToken = await fetchCsrf(agent);
 
-    await agent
+    const regRes = await agent
       .post('/api/auth/register')
       .set('X-CSRF-Token', csrfToken)
       .send({
@@ -126,6 +126,7 @@ describe('Authentication, Authorization & Security Integration (Chapter 4)', () 
         email: 'bob@example.com',
         password: 'Password123!',
       });
+    csrfToken = regRes.body.csrfToken;
 
     const wrongPassRes = await request(app)
       .post('/api/auth/login')

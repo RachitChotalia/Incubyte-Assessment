@@ -5,8 +5,10 @@ import helmet from 'helmet';
 import { checkDatabaseHealth } from './config/db.js';
 import { loadEnv } from './config/env.js';
 import { ServiceUnavailableError } from './errors/AppError.js';
+import { createCsrfMiddleware } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRateLimiters } from './middleware/rateLimiter.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 
 /**
  * Construct and configure the Express application without binding a network port.
@@ -16,9 +18,10 @@ export function createApp({
   checkDbHealth = checkDatabaseHealth,
   apiRateLimitMax,
   authRateLimitMax,
+  configureRoutes,
 } = {}) {
   const app = express();
-  const { apiLimiter } = createRateLimiters(env, {
+  const { apiLimiter, authLimiter } = createRateLimiters(env, {
     apiRateLimitMax,
     authRateLimitMax,
   });
@@ -38,9 +41,10 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  app.use('/api', apiLimiter);
+  const apiRouter = express.Router();
+  apiRouter.use(apiLimiter);
 
-  app.get('/api/health', async (_req, res) => {
+  apiRouter.get('/health', async (_req, res) => {
     try {
       await checkDbHealth();
       return res.status(200).json({
@@ -52,6 +56,14 @@ export function createApp({
     }
   });
 
+  apiRouter.use(createCsrfMiddleware(env));
+  apiRouter.use('/auth', createAuthRouter({ env, authLimiter }));
+
+  if (typeof configureRoutes === 'function') {
+    configureRoutes(apiRouter);
+  }
+
+  app.use('/api', apiRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
 
