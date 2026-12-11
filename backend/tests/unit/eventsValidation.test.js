@@ -3,6 +3,8 @@ import {
   addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
+  listEventsSchema,
+  searchEventsSchema,
   updateEventSchema,
 } from '../../src/modules/events/events.validation.js';
 
@@ -77,5 +79,40 @@ describe('Events Zod validation schemas', () => {
     ).toEqual({ id: '11111111-1111-4111-8111-111111111111' });
 
     expect(() => eventIdParamSchema.params.parse({ id: 'bad-uuid' })).toThrow();
+  });
+
+  it('validates searchEventsSchema and listEventsSchema filters, empty strings, and range boundaries', () => {
+    const parsed = searchEventsSchema.query.parse({
+      name: '  jazz ',
+      category: 'concert',
+      startDate: '2027-06-15',
+      endDate: '2027-06-15',
+      minPrice: '20.00',
+      maxPrice: '100',
+      venue: '',
+    });
+
+    expect(parsed.name).toBe('jazz');
+    expect(parsed.venue).toBeUndefined();
+    expect(parsed.startDate.toISOString()).toBe('2027-06-15T00:00:00.000Z');
+    expect(parsed.endDate.toISOString()).toBe('2027-06-15T23:59:59.999Z');
+    expect(parsed.minPrice.toString()).toBe('20');
+    expect(parsed.maxPrice.toString()).toBe('100');
+
+    expect(listEventsSchema.query.parse({}).includePast).toBe(false);
+    expect(listEventsSchema.query.parse({ includePast: 'true' }).includePast).toBe(true);
+
+    expect(() =>
+      searchEventsSchema.query.parse({ minPrice: '100', maxPrice: '50' }),
+    ).toThrow();
+    expect(() =>
+      searchEventsSchema.query.parse({ startDate: '2027-07-02', endDate: '2027-07-01' }),
+    ).toThrow();
+    expect(() =>
+      searchEventsSchema.query.parse({ minPrice: '-5' }),
+    ).toThrow();
+    expect(() =>
+      searchEventsSchema.query.parse({ unknownFilter: 'abc' }),
+    ).toThrow();
   });
 });
