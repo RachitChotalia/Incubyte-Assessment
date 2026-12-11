@@ -7,5 +7,11 @@ export default defineConfig({
     fileParallelism: false,
     setupFiles: ['./tests/helpers/setupEnv.js'],
     include: ['tests/**/*.test.js'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.js'],
+      exclude: ['src/server.js'],
+      reporter: ['text', 'json-summary'],
+    },
   },
 });

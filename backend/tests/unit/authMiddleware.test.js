@@ -51,6 +51,33 @@ describe('Authentication & Authorization middleware', () => {
     expect(userRepo.findAuthById).not.toHaveBeenCalled();
   });
 
+  it('rejects malformed JWT claims (missing sub, non-UUID sub, non-integer/non-positive tokenVersion) without querying DB', async () => {
+    const userRepo = { findAuthById: vi.fn() };
+    const authenticate = createAuthenticateMiddleware({
+      env: { JWT_SECRET },
+      usersRepository: userRepo,
+    });
+
+    const malformedPayloads = [
+      { role: 'ADMIN', tokenVersion: 1 },
+      { sub: 'not-a-uuid', role: 'CUSTOMER', tokenVersion: 1 },
+      { sub: 12345, role: 'CUSTOMER', tokenVersion: 1 },
+      { sub: '11111111-1111-4111-8111-111111111111', tokenVersion: '1' },
+      { sub: '11111111-1111-4111-8111-111111111111', tokenVersion: 1.5 },
+      { sub: '11111111-1111-4111-8111-111111111111', tokenVersion: 0 },
+      { sub: '11111111-1111-4111-8111-111111111111', tokenVersion: Number.NaN },
+    ];
+
+    for (const payload of malformedPayloads) {
+      const token = jwt.sign(payload, JWT_SECRET, { algorithm: 'HS256', expiresIn: '1h' });
+      const next = vi.fn();
+      await authenticate({ cookies: { access_token: token } }, {}, next);
+      expect(next.mock.calls[0][0]).toBeInstanceOf(UnauthorizedError);
+    }
+
+    expect(userRepo.findAuthById).not.toHaveBeenCalled();
+  });
+
   it('rejects tokens whose tokenVersion does not match the database user', async () => {
     const userId = '11111111-1111-4111-8111-111111111111';
     const staleToken = jwt.sign(

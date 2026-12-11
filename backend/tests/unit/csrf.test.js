@@ -36,7 +36,7 @@ describe('Signed double-submit CSRF token & middleware', () => {
     expect(verifySignedCsrfToken(t1, CSRF_SECRET)).toBe(true);
   });
 
-  it('rejects tampered, unsigned, or wrong-secret CSRF tokens', () => {
+  it('rejects tampered, unsigned, malformed, or wrong-secret CSRF tokens', () => {
     const valid = generateSignedCsrfToken(CSRF_SECRET);
     const [nonce, sig] = valid.split('.');
     const flippedSig = `${sig.slice(0, -1)}${sig.endsWith('0') ? '1' : '0'}`;
@@ -45,7 +45,10 @@ describe('Signed double-submit CSRF token & middleware', () => {
     expect(verifySignedCsrfToken(valid, 'd'.repeat(32))).toBe(false);
     expect(verifySignedCsrfToken('plain-unsigned-token', CSRF_SECRET)).toBe(false);
     expect(verifySignedCsrfToken(`${nonce}.${'a'.repeat(64)}`, CSRF_SECRET)).toBe(false);
+    expect(verifySignedCsrfToken(`${nonce}.${sig}.extra`, CSRF_SECRET)).toBe(false);
+    expect(verifySignedCsrfToken(`${'g'.repeat(64)}.${'f'.repeat(64)}`, CSRF_SECRET)).toBe(false);
     expect(verifySignedCsrfToken('', CSRF_SECRET)).toBe(false);
+    expect(verifySignedCsrfToken(null, CSRF_SECRET)).toBe(false);
   });
 
   it('allows safe methods (GET, HEAD, OPTIONS) without CSRF headers', () => {
@@ -153,5 +156,41 @@ describe('Signed double-submit CSRF token & middleware', () => {
       badRefererNext,
     );
     expect(badRefererNext.mock.calls[0][0]).toBeInstanceOf(ForbiddenError);
+
+    const edgeOrigins = [
+      { origin: '' },
+      { origin: 'null' },
+      { origin: 'http://localhost:5173.evil.com' },
+      { origin: 'https://localhost:5173' },
+      { origin: 'http://localhost:5173/' },
+      { referer: 'not-a-valid-url' },
+      { referer: 'https://evil.example.com/?next=http://localhost:5173' },
+    ];
+
+    for (const headers of edgeOrigins) {
+      const edgeNext = vi.fn();
+      middleware(
+        createReq({
+          method: 'POST',
+          cookies: { csrf_token: token },
+          headers: { 'x-csrf-token': token, ...headers },
+        }),
+        {},
+        edgeNext,
+      );
+      expect(edgeNext.mock.calls[0][0]).toBeInstanceOf(ForbiddenError);
+    }
+
+    const trustedRefererNext = vi.fn();
+    middleware(
+      createReq({
+        method: 'POST',
+        cookies: { csrf_token: token },
+        headers: { 'x-csrf-token': token, referer: 'http://localhost:5173/login' },
+      }),
+      {},
+      trustedRefererNext,
+    );
+    expect(trustedRefererNext).toHaveBeenCalledWith();
   });
 });

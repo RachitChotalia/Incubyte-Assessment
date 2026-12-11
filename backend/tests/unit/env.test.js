@@ -54,6 +54,48 @@ describe('Backend environment validation (parseEnv)', () => {
 
   it('rejects missing required secrets and URLs without leaking secret values', () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL|JWT_SECRET|CSRF_SECRET|CORS_ORIGIN/);
+
+    let missingJwtError = '';
+    try {
+      parseEnv({
+        DATABASE_URL: validBaseEnv.DATABASE_URL,
+        CSRF_SECRET: 'secret-csrf-value-must-never-leak-32ch',
+        CORS_ORIGIN: validBaseEnv.CORS_ORIGIN,
+      });
+    } catch (err) {
+      missingJwtError = err.message;
+    }
+    expect(missingJwtError).toMatch(/JWT_SECRET/);
+    expect(missingJwtError).not.toContain('secret-csrf-value-must-never-leak-32ch');
+
+    let missingCsrfError = '';
+    try {
+      parseEnv({
+        DATABASE_URL: validBaseEnv.DATABASE_URL,
+        JWT_SECRET: 'secret-jwt-value-must-never-leak-32ch!',
+        CORS_ORIGIN: validBaseEnv.CORS_ORIGIN,
+      });
+    } catch (err) {
+      missingCsrfError = err.message;
+    }
+    expect(missingCsrfError).toMatch(/CSRF_SECRET/);
+    expect(missingCsrfError).not.toContain('secret-jwt-value-must-never-leak-32ch!');
+  });
+
+  it('rejects whitespace-only JWT_SECRET or CSRF_SECRET', () => {
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        JWT_SECRET: ' '.repeat(40),
+      }),
+    ).toThrow(/JWT_SECRET/);
+
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        CSRF_SECRET: ' '.repeat(40),
+      }),
+    ).toThrow(/CSRF_SECRET/);
   });
 
   it('rejects short JWT_SECRET or CSRF_SECRET (< 32 chars)', () => {
