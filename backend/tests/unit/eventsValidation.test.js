@@ -106,6 +106,9 @@ describe('Events Zod validation schemas', () => {
       searchEventsSchema.query.parse({ minPrice: '100', maxPrice: '50' }),
     ).toThrow();
     expect(() =>
+      searchEventsSchema.query.parse({ startDate: '2027-02-30' }),
+    ).toThrow();
+    expect(() =>
       searchEventsSchema.query.parse({ startDate: '2027-07-02', endDate: '2027-07-01' }),
     ).toThrow();
     expect(() =>
@@ -114,5 +117,12 @@ describe('Events Zod validation schemas', () => {
     expect(() =>
       searchEventsSchema.query.parse({ unknownFilter: 'abc' }),
     ).toThrow();
+
+    const isoParsed = searchEventsSchema.query.parse({
+      startDate: '2027-06-15T18:00:00.000Z',
+      endDate: '2027-06-15T20:00:00.000Z',
+    });
+    expect(isoParsed.startDate.toISOString()).toBe('2027-06-15T18:00:00.000Z');
+    expect(isoParsed.endDate.toISOString()).toBe('2027-06-15T20:00:00.000Z');
   });
 });

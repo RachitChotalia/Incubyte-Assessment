@@ -147,6 +147,17 @@ describe('Event Discovery, Search & Filtering APIs (Chapter 6)', () => {
     expect(byKeyword.status).toBe(200);
     expect(byKeyword.body.events.map((e) => e.eventCode)).toEqual(['CONC-01']);
 
+    const byCodeKeyword = await customerAgent.get('/api/events/search?q=conf-01');
+    expect(byCodeKeyword.status).toBe(200);
+    expect(byCodeKeyword.body.events.map((e) => e.eventCode)).toEqual(['CONF-01']);
+
+    // Combined multi-filter query
+    const combined = await customerAgent.get(
+      '/api/events/search?category=concert&minPrice=40&maxPrice=50&startDate=2027-06-01&endDate=2027-06-30',
+    );
+    expect(combined.status).toBe(200);
+    expect(combined.body.events.map((e) => e.eventCode)).toEqual(['CONC-01']);
+
     // Date range using YYYY-MM-DD (same-day startDate & endDate must include evening event)
     const bySameDay = await customerAgent.get(
       '/api/events/search?startDate=2027-06-15&endDate=2027-06-15',
