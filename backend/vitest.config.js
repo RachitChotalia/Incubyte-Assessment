@@ -5,6 +5,7 @@ export default defineConfig({
     environment: 'node',
     globals: false,
     fileParallelism: false,
+    setupFiles: ['./tests/helpers/setupEnv.js'],
     include: ['tests/**/*.test.js'],
   },
 });
