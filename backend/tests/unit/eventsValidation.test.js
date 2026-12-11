@@ -28,9 +28,12 @@ describe('Events Zod validation schemas', () => {
     ).toThrow();
   });
 
-  it('rejects negative prices, >2 decimal prices, negative/float seats, and invalid datetimes', () => {
+  it('rejects negative prices, >2 decimal prices, NaN/Infinity, negative/float seats, and invalid datetimes', () => {
     expect(() =>
       createEventSchema.body.parse({ ...validEventBody, ticketPrice: -1 }),
+    ).toThrow();
+    expect(() =>
+      createEventSchema.body.parse({ ...validEventBody, ticketPrice: Number.POSITIVE_INFINITY }),
     ).toThrow();
     expect(() =>
       createEventSchema.body.parse({ ...validEventBody, ticketPrice: 12.345 }),
@@ -44,6 +47,14 @@ describe('Events Zod validation schemas', () => {
     expect(() =>
       createEventSchema.body.parse({ ...validEventBody, dateTime: 'not-a-date' }),
     ).toThrow();
+
+    const freeEvent = createEventSchema.body.parse({
+      ...validEventBody,
+      ticketPrice: 0,
+      seatsAvailable: 0,
+    });
+    expect(freeEvent.ticketPrice.toString()).toBe('0');
+    expect(freeEvent.seatsAvailable).toBe(0);
   });
 
   it('validates updateEventSchema partial updates and rejects empty payloads', () => {

@@ -169,23 +169,35 @@ describe('Event Management APIs (Chapter 5)', () => {
     expect(collidingUpdate.body.error.code).toBe('CONFLICT');
     expect(e2.body.event.id).toBeTruthy();
 
-    // Missing event -> 404; malformed UUID -> 400
+    // Missing event -> 404; malformed UUID -> 400 across update, delete, add-seats
+    const missingId = '11111111-1111-4111-8111-111111111111';
     expect(
       (
         await adminAgent
-          .put('/api/events/11111111-1111-4111-8111-111111111111')
+          .put(`/api/events/${missingId}`)
           .set('X-CSRF-Token', csrfToken)
           .send({ name: 'Ghost' })
       ).status,
     ).toBe(404);
     expect(
+      (await adminAgent.delete(`/api/events/${missingId}`).set('X-CSRF-Token', csrfToken)).status,
+    ).toBe(404);
+    expect(
       (
         await adminAgent
-          .put('/api/events/not-a-uuid')
+          .post(`/api/events/${missingId}/add-seats`)
           .set('X-CSRF-Token', csrfToken)
-          .send({ name: 'Bad' })
+          .send({ seats: 5 })
       ).status,
-    ).toBe(400);
+    ).toBe(404);
+
+    for (const badReq of [
+      adminAgent.put('/api/events/not-a-uuid').set('X-CSRF-Token', csrfToken).send({ name: 'Bad' }),
+      adminAgent.delete('/api/events/not-a-uuid').set('X-CSRF-Token', csrfToken),
+      adminAgent.post('/api/events/not-a-uuid/add-seats').set('X-CSRF-Token', csrfToken).send({ seats: 5 }),
+    ]) {
+      expect((await badReq).status).toBe(400);
+    }
   });
 
   it('soft-deletes an event, preserves existing booking history, and blocks updates/add-seats/re-deletes', async () => {
