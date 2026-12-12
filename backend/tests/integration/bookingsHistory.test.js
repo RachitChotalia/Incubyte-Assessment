@@ -224,4 +224,70 @@ describe('Booking History & Cancellation APIs (Chapter 8)', () => {
     expect(dbPastBooking.status).toBe('CONFIRMED');
     expect((await prisma.event.findUnique({ where: { id: pastEvent.id } })).seatsAvailable).toBe(10);
   });
+
+  it('makes cancelled seats immediately rebookable and allows cancelling an existing booking on a soft-deleted upcoming event', async () => {
+    const tightEvent = await createEvent({ eventCode: 'REBOOK-01', seatsAvailable: 2 });
+    const { agent: userAAgent, csrfToken: csrfA } = await registerUserAgent(app, {
+      email: 'rebook-a@example.com',
+    });
+    const { agent: userBAgent, csrfToken: csrfB } = await registerUserAgent(app, {
+      email: 'rebook-b@example.com',
+    });
+    const { agent: adminAgent, csrfToken: adminCsrf } = await createAdminAgent(app, prisma);
+
+    // User A books all 2 seats -> sold out
+    const bookA = await userAAgent
+      .post(`/api/events/${tightEvent.id}/book`)
+      .set('X-CSRF-Token', csrfA)
+      .send({ tickets: 2 });
+    expect(bookA.status).toBe(201);
+
+    expect(
+      (
+        await userBAgent
+          .post(`/api/events/${tightEvent.id}/book`)
+          .set('X-CSRF-Token', csrfB)
+          .send({ tickets: 2 })
+      ).status,
+    ).toBe(409);
+
+    // User A cancels -> seats immediately available for User B
+    expect(
+      (
+        await userAAgent
+          .post(`/api/bookings/${bookA.body.booking.id}/cancel`)
+          .set('X-CSRF-Token', csrfA)
+      ).status,
+    ).toBe(200);
+
+    const bookB = await userBAgent
+      .post(`/api/events/${tightEvent.id}/book`)
+      .set('X-CSRF-Token', csrfB)
+      .send({ tickets: 2 });
+    expect(bookB.status).toBe(201);
+
+    // Admin soft-deletes event while upcoming; User B can still cancel, but new bookings fail 404
+    expect(
+      (
+        await adminAgent
+          .delete(`/api/events/${tightEvent.id}`)
+          .set('X-CSRF-Token', adminCsrf)
+      ).status,
+    ).toBe(200);
+
+    const cancelAfterDelete = await userBAgent
+      .post(`/api/bookings/${bookB.body.booking.id}/cancel`)
+      .set('X-CSRF-Token', csrfB);
+    expect(cancelAfterDelete.status).toBe(200);
+    expect(cancelAfterDelete.body.booking.status).toBe('CANCELLED');
+
+    expect(
+      (
+        await userAAgent
+          .post(`/api/events/${tightEvent.id}/book`)
+          .set('X-CSRF-Token', csrfA)
+          .send({ tickets: 1 })
+      ).status,
+    ).toBe(404);
+  });
 });
