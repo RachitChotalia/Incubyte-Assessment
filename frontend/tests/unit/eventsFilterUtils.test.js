@@ -42,6 +42,14 @@ describe('Event Discovery & Filter Utilities (Chapter 11)', () => {
 
     expect(
       validateEventFilters({
+        maxPrice: 'invalid',
+      }),
+    ).toMatchObject({
+      maxPrice: expect.stringMatching(/valid price/i),
+    });
+
+    expect(
+      validateEventFilters({
         minPrice: '100.01',
         maxPrice: '100.00',
       }),

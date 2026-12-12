@@ -78,7 +78,7 @@ const SAMPLE_EVENTS = [
   {
     id: 'evt-2',
     eventCode: 'SOLD-01',
-    name: 'Sold Out Finals',
+    name: 'Championship Arena Finals',
     venue: 'National Arena',
     category: 'sports',
     dateTime: '2028-07-01T18:00:00.000Z',
@@ -88,7 +88,7 @@ const SAMPLE_EVENTS = [
   {
     id: 'evt-3',
     eventCode: 'PAST-01',
-    name: 'Already Started Workshop',
+    name: 'Morning Tech Workshop',
     venue: 'Hall A',
     category: 'conference',
     dateTime: '2020-01-10T10:00:00.000Z',
@@ -99,7 +99,7 @@ const SAMPLE_EVENTS = [
 
 describe('Event Discovery & Search UI (Chapter 11)', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   it('prompts unauthenticated visitors to sign in without firing protected /events requests', () => {
@@ -129,11 +129,11 @@ describe('Event Discovery & Search UI (Chapter 11)', () => {
     expect(within(jazzCard).getByText(/120 seats available/i)).toBeInTheDocument();
     expect(within(jazzCard).getByRole('button', { name: /book/i })).toBeEnabled();
 
-    const soldCard = screen.getByRole('article', { name: /sold out finals/i });
+    const soldCard = screen.getByRole('article', { name: /championship arena finals/i });
     expect(within(soldCard).getByText(/sold out/i)).toBeInTheDocument();
     expect(within(soldCard).getByRole('button', { name: /book/i })).toBeDisabled();
 
-    const pastCard = screen.getByRole('article', { name: /already started workshop/i });
+    const pastCard = screen.getByRole('article', { name: /morning tech workshop/i });
     expect(within(pastCard).getByText(/started/i)).toBeInTheDocument();
     expect(within(pastCard).getByRole('button', { name: /book/i })).toBeDisabled();
   });
@@ -158,11 +158,11 @@ describe('Event Discovery & Search UI (Chapter 11)', () => {
     const user = userEvent.setup();
     apiClient.get
       .mockResolvedValueOnce({ data: { events: SAMPLE_EVENTS } })
-      .mockResolvedValueOnce({ data: { events: [SAMPLE_EVENTS[0]] } })
-      .mockResolvedValueOnce({ data: { events: SAMPLE_EVENTS } });
+      .mockResolvedValueOnce({ data: { events: [SAMPLE_EVENTS[0]] } });
 
     renderEventsPage({ user: SAMPLE_CUSTOMER });
     expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+    expect(screen.getByText('Championship Arena Finals')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/^search$/i), 'Jazz');
     await user.selectOptions(screen.getByLabelText(/category/i), 'concert');
@@ -186,13 +186,17 @@ describe('Event Discovery & Search UI (Chapter 11)', () => {
     expect(screen.getByTestId('location-search')).toHaveTextContent(
       'q=Jazz&venue=Blue+Note&category=concert&minPrice=10&maxPrice=90',
     );
+    await waitFor(() => {
+      expect(screen.queryByText('Championship Arena Finals')).not.toBeInTheDocument();
+    });
 
     await user.click(screen.getByRole('button', { name: /clear filters/i }));
 
     await waitFor(() => {
       expect(screen.getByTestId('location-search')).toHaveTextContent(/^$/);
     });
-    expect(apiClient.get).toHaveBeenLastCalledWith('/events');
+    expect(await screen.findByText('Championship Arena Finals')).toBeInTheDocument();
+    expect(apiClient.get).toHaveBeenCalledTimes(2);
   });
 
   it('validates conflicting filter bounds client-side before sending invalid search requests', async () => {
@@ -224,5 +228,36 @@ describe('Event Discovery & Search UI (Chapter 11)', () => {
     await user.click(screen.getByRole('button', { name: /try again/i }));
 
     expect(await screen.findByText(/no upcoming events found/i)).toBeInTheDocument();
+  });
+
+  it('shows filtered empty state with Clear Filters CTA and low-availability badge', async () => {
+    const user = userEvent.setup();
+    apiClient.get
+      .mockResolvedValueOnce({ data: { events: [] } })
+      .mockResolvedValueOnce({
+        data: {
+          events: [
+            {
+              id: 'evt-low',
+              eventCode: 'THEA-01',
+              name: 'Chamber Play',
+              venue: 'Playhouse',
+              category: 'theatre',
+              dateTime: '2028-09-12T19:00:00.000Z',
+              ticketPrice: '55.00',
+              seatsAvailable: 5,
+            },
+          ],
+        },
+      });
+
+    renderEventsPage({ initialEntry: '/?q=nonexistent', user: SAMPLE_CUSTOMER });
+
+    expect(await screen.findByText(/no upcoming events found/i)).toBeInTheDocument();
+    const emptyResetButtons = screen.getAllByRole('button', { name: /clear filters/i });
+    await user.click(emptyResetButtons[emptyResetButtons.length - 1]);
+
+    expect(await screen.findByText('Chamber Play')).toBeInTheDocument();
+    expect(screen.getByText(/5 seats available \(low\)/i)).toBeInTheDocument();
   });
 });

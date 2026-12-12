@@ -2,8 +2,9 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../src/App.jsx';
+import { apiClient } from '../../src/lib/apiClient.js';
 import { createAppQueryClient, queryKeys } from '../../src/lib/queryClient.js';
 
 function renderWithRouter(initialEntries = ['/'], preloadedUser = null) {
@@ -19,6 +20,13 @@ function renderWithRouter(initialEntries = ['/'], preloadedUser = null) {
 }
 
 describe('SPA Routing & Layout Shell (Chapter 9 + Chapter 10)', () => {
+  beforeEach(() => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { events: [] } });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
   it('renders guest navigation shell and navigates client-side across public and auth routes', async () => {
     const user = userEvent.setup();
     renderWithRouter(['/'], null);
