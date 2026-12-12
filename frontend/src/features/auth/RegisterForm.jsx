@@ -1,27 +1,35 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import FormField from '../../components/ui/FormField.jsx';
 import { normalizeApiError } from '../../lib/apiClient.js';
-import { useRegisterMutation } from './useAuth.js';
+import { useAdminRegisterMutation, useRegisterMutation } from './useAuth.js';
 import { validateRegisterFields } from './validation.js';
 
-export default function RegisterForm() {
+export default function RegisterForm({ isAdminPortal = false }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [role, setRole] = useState('CUSTOMER');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const [requestSuccess, setRequestSuccess] = useState('');
+
   const registerMutation = useRegisterMutation();
+  const adminRegisterMutation = useAdminRegisterMutation();
+  const activeMutation = isAdminPortal ? adminRegisterMutation : registerMutation;
   const navigate = useNavigate();
 
   function clearErrorOnChange(field) {
     if (fieldErrors[field]) {
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-    if (registerMutation.isError) {
-      registerMutation.reset();
+    if (activeMutation.isError) {
+      activeMutation.reset();
+    }
+    if (requestSuccess) {
+      setRequestSuccess('');
     }
   }
 
@@ -35,8 +43,27 @@ export default function RegisterForm() {
     }
 
     setFieldErrors({});
+    if (isAdminPortal) {
+      adminRegisterMutation.mutate(
+        { name, email, password },
+        {
+          onSuccess: (response) => {
+            setRequestSuccess(
+              response?.message ||
+                'Admin access request submitted. Pending Master Admin approval.',
+            );
+            setName('');
+            setEmail('');
+            setPassword('');
+            setConfirmPassword('');
+          },
+        },
+      );
+      return;
+    }
+
     registerMutation.mutate(
-      { name, email, password },
+      { name, email, password, role },
       {
         onSuccess: () => {
           navigate('/', { replace: true });
@@ -45,16 +72,26 @@ export default function RegisterForm() {
     );
   }
 
-  const serverError = registerMutation.isError
-    ? normalizeApiError(registerMutation.error)
-    : null;
+  const serverError = activeMutation.isError ? normalizeApiError(activeMutation.error) : null;
+  const submitLabel = isAdminPortal ? 'Submit Admin Request' : 'Create Account';
 
   return (
     <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
       {serverError && <Alert variant="error">{serverError.message}</Alert>}
+      {requestSuccess && (
+        <Alert variant="success" title="Request Submitted">
+          <p>{requestSuccess}</p>
+          <Link
+            to="/admin/login"
+            className="mt-2 inline-block font-semibold text-emerald-900 underline"
+          >
+            Go to Admin Portal Sign In
+          </Link>
+        </Alert>
+      )}
 
       <FormField
-        id="register-name"
+        id={isAdminPortal ? 'admin-register-name' : 'register-name'}
         label="Full Name"
         type="text"
         autoComplete="name"
@@ -65,11 +102,11 @@ export default function RegisterForm() {
           clearErrorOnChange('name');
         }}
         error={fieldErrors.name}
-        disabled={registerMutation.isPending}
+        disabled={activeMutation.isPending}
       />
 
       <FormField
-        id="register-email"
+        id={isAdminPortal ? 'admin-register-email' : 'register-email'}
         label="Email"
         type="email"
         autoComplete="email"
@@ -80,11 +117,32 @@ export default function RegisterForm() {
           clearErrorOnChange('email');
         }}
         error={fieldErrors.email}
-        disabled={registerMutation.isPending}
+        disabled={activeMutation.isPending}
       />
 
+      {!isAdminPortal && (
+        <div>
+          <label htmlFor="register-role" className="block text-sm font-medium text-slate-700">
+            Account Type
+          </label>
+          <select
+            id="register-role"
+            value={role}
+            onChange={(e) => {
+              setRole(e.target.value);
+              clearErrorOnChange('role');
+            }}
+            disabled={activeMutation.isPending}
+            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          >
+            <option value="CUSTOMER">Customer (Discover &amp; Book Events)</option>
+            <option value="ORGANISER">Event Organiser (Propose Events for Approval)</option>
+          </select>
+        </div>
+      )}
+
       <FormField
-        id="register-password"
+        id={isAdminPortal ? 'admin-register-password' : 'register-password'}
         label="Password"
         type="password"
         autoComplete="new-password"
@@ -96,11 +154,11 @@ export default function RegisterForm() {
           clearErrorOnChange('password');
         }}
         error={fieldErrors.password}
-        disabled={registerMutation.isPending}
+        disabled={activeMutation.isPending}
       />
 
       <FormField
-        id="register-confirm-password"
+        id={isAdminPortal ? 'admin-register-confirm-password' : 'register-confirm-password'}
         label="Confirm Password"
         type="password"
         autoComplete="new-password"
@@ -111,11 +169,11 @@ export default function RegisterForm() {
           clearErrorOnChange('confirmPassword');
         }}
         error={fieldErrors.confirmPassword}
-        disabled={registerMutation.isPending}
+        disabled={activeMutation.isPending}
       />
 
-      <Button type="submit" disabled={registerMutation.isPending} className="w-full">
-        {registerMutation.isPending ? 'Creating Account...' : 'Create Account'}
+      <Button type="submit" disabled={activeMutation.isPending} className="w-full">
+        {activeMutation.isPending ? 'Submitting...' : submitLabel}
       </Button>
     </form>
   );

@@ -43,17 +43,15 @@ The frontend and backend live in separate applications (`frontend/` and `backend
 
 Controllers handle HTTP parsing, Zod validation, and response formatting; services enforce business rules and transactions; repositories encapsulate Prisma and SQL operations.
 
-1. **`auth`:**
-   - Endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/csrf`
-   - Responsibilities: Password hashing (`bcrypt`), JWT signing/verification, HTTP-only cookie lifecycle, CSRF token issuance/validation, `authenticate` and `requireRole` middleware.
-   - Registration strictly assigns `CUSTOMER` role (mass assignment of `ADMIN` is blocked).
+1. **`auth` & `admin`:**
+   - Endpoints: `POST /api/auth/register` (`CUSTOMER` or `ORGANISER`), `POST /api/auth/admin/register` (`ADMIN` starting `PENDING`), `POST /api/auth/login`, `POST /api/auth/admin/login` (approved `ADMIN` + env-backed `MASTER_ADMIN`), `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/csrf`, plus Master-Admin-only `GET /api/admin/admins`, `POST /api/admin/admins/:id/approve`, `POST /api/admin/admins/:id/reject`.
+   - Responsibilities: Password hashing (`bcrypt`), JWT signing/verification, HTTP-only cookie lifecycle, CSRF token issuance/validation, constant-time `MASTER_ADMIN` authentication via `.env` credentials (`MASTER_ADMIN_EMAIL`, `MASTER_ADMIN_PASSWORD`), `authenticate` (enforcing `tokenVersion` + approved `adminStatus`), and `requireRole` middleware.
+   - Customer/Organiser registration strictly rejects privileged `ADMIN` / `MASTER_ADMIN` role escalation. Admin requests remain `PENDING` until explicitly approved by `MASTER_ADMIN`.
 2. **`users`:**
-   - Responsibilities: User repository lookups (including `tokenVersion` verification and sanitized DTO projection excluding `passwordHash`).
-   - *Phase 2 Seam:* Admin user management and `ORGANISER` onboarding/profile link.
+   - Responsibilities: User repository lookups (including `tokenVersion` and `adminStatus` verification and sanitized DTO projection excluding `passwordHash`).
 3. **`events`:**
-   - Endpoints: `GET /api/events`, `GET /api/events/search`, `GET /api/events/:id`, `POST /api/events` (Admin), `PUT /api/events/:id` (Admin), `DELETE /api/events/:id` (Admin, soft delete), `POST /api/events/:id/add-seats` (Admin)
-   - Responsibilities: Event creation/updates, uniqueness of `eventCode`, search/filtering, soft deletion (`deletedAt`), atomic seat additions, and transactional inventory adjustment helpers callable by `bookings`.
-   - *Phase 2 Seam:* `organiserId` ownership scoping, `venues`, and `ticket_types`.
+   - Endpoints: `GET /api/events`, `GET /api/events/search`, `GET /api/events/mine` (Organiser), `GET /api/events/pending` (Admin/Master Admin), `GET /api/events/:id`, `POST /api/events` (Admin/Master Admin published `APPROVED`; Organiser submitted `PENDING`), `POST /api/events/:id/approve` (Admin/Master Admin), `POST /api/events/:id/reject` (Admin/Master Admin), `PUT /api/events/:id` (Admin/Master Admin), `DELETE /api/events/:id` (Admin/Master Admin, soft delete), `POST /api/events/:id/add-seats` (Admin/Master Admin).
+   - Responsibilities: Event creation/updates, uniqueness of `eventCode`, organiser proposal approval workflow (`PENDING` events are hidden and unbookable until Admin approval), search/filtering, soft deletion (`deletedAt`), atomic seat additions, and transactional inventory adjustment checks enforcing `approval_status = 'APPROVED'`.
 4. **`bookings`:**
    - Endpoints: `POST /api/events/:id/book`, `GET /api/bookings/me`, `POST /api/bookings/:id/cancel`
    - Responsibilities: Atomic ticket booking within DB transactions, historical price calculation/snapshot (`unitPrice`, `totalPrice`), optional `Idempotency-Key` deduplication, owner-only pre-start cancellation with atomic seat restoration, and user booking history preservation even when an event is soft-deleted.
@@ -75,7 +73,8 @@ All timestamps use `TIMESTAMPTZ` (UTC) to avoid server/client timezone drift on 
    - `name` (String, required)
    - `email` (String, unique, normalized lowercase, required)
    - `password_hash` (String, required)
-   - `role` (Enum: `CUSTOMER`, `ADMIN`; default `CUSTOMER`)
+   - `role` (Enum: `CUSTOMER`, `ORGANISER`, `ADMIN`, `MASTER_ADMIN`; default `CUSTOMER`)
+   - `admin_status` (Enum: `APPROVED`, `PENDING`, `REJECTED`; default `APPROVED`)
    - `token_version` (Integer, default `1`, required — bumped to revoke active JWTs)
    - `created_at`, `updated_at` (`TIMESTAMPTZ`)
 
@@ -88,6 +87,8 @@ All timestamps use `TIMESTAMPTZ` (UTC) to avoid server/client timezone drift on 
    - `date_time` (`TIMESTAMPTZ`, required)
    - `ticket_price` (`DECIMAL(10, 2)`, required; DB `CHECK (ticket_price >= 0)`)
    - `seats_available` (Integer, required; DB `CHECK (seats_available >= 0)`)
+   - `organiser_id` (UUID, nullable FK -> `users.id`, `ON DELETE RESTRICT`)
+   - `approval_status` (Enum: `APPROVED`, `PENDING`, `REJECTED`; default `APPROVED`)
    - `deleted_at` (`TIMESTAMPTZ`, nullable — soft delete timestamp)
    - `created_at`, `updated_at` (`TIMESTAMPTZ`)
 

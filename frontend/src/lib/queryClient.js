@@ -9,6 +9,11 @@ export const queryKeys = {
     list: (params = {}) => ['events', 'list', params],
     search: (filters = {}) => ['events', 'search', filters],
     detail: (id) => ['events', 'detail', id],
+    pending: ['events', 'pending'],
+    mine: ['events', 'mine'],
+  },
+  admin: {
+    admins: ['admin', 'admins'],
   },
   bookings: {
     me: ['bookings', 'me'],

@@ -20,7 +20,7 @@ export async function fetchCurrentUser() {
 }
 
 /**
- * Authenticate an existing user and keep in-memory CSRF token synchronized.
+ * Authenticate a customer or organiser and keep in-memory CSRF token synchronized.
  */
 export async function loginUser(credentials) {
   const { data } = await apiClient.post('/auth/login', {
@@ -36,13 +36,12 @@ export async function loginUser(credentials) {
 }
 
 /**
- * Register a new customer account with strictly allowed payload fields.
+ * Authenticate an approved ADMIN or env-configured MASTER_ADMIN via separate admin portal.
  */
-export async function registerUser(payload) {
-  const { data } = await apiClient.post('/auth/register', {
-    name: payload.name.trim(),
-    email: payload.email.trim(),
-    password: payload.password,
+export async function loginAdminUser(credentials) {
+  const { data } = await apiClient.post('/auth/admin/login', {
+    email: credentials.email.trim(),
+    password: credentials.password,
   });
 
   if (data?.csrfToken) {
@@ -50,6 +49,39 @@ export async function registerUser(payload) {
   }
 
   return data?.user;
+}
+
+/**
+ * Register a new customer or organiser account with strictly allowed payload fields.
+ */
+export async function registerUser(payload) {
+  const body = {
+    name: payload.name.trim(),
+    email: payload.email.trim(),
+    password: payload.password,
+    ...(payload.role && payload.role !== 'CUSTOMER' ? { role: payload.role } : {}),
+  };
+
+  const { data } = await apiClient.post('/auth/register', body);
+
+  if (data?.csrfToken) {
+    apiClient.setCsrfToken(data.csrfToken);
+  }
+
+  return data?.user;
+}
+
+/**
+ * Submit a new Admin access request (starts PENDING until Master Admin approves).
+ */
+export async function registerAdminRequest(payload) {
+  const { data } = await apiClient.post('/auth/admin/register', {
+    name: payload.name.trim(),
+    email: payload.email.trim(),
+    password: payload.password,
+  });
+
+  return data;
 }
 
 /**

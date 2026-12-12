@@ -3,10 +3,14 @@ import { useAuth } from '../../features/auth/useAuth.js';
 import Spinner from '../ui/Spinner.jsx';
 
 /**
- * Guard routes that require an authenticated user (and optionally ADMIN role).
+ * Guard routes that require authentication and optional role membership.
  */
-export default function ProtectedRoute({ requireAdmin = false }) {
-  const { isLoading, isAuthenticated, isAdmin } = useAuth();
+export default function ProtectedRoute({
+  requireAdmin = false,
+  allowedRoles,
+  unauthenticatedRedirectTo = '/login',
+} = {}) {
+  const { user, isLoading, isAuthenticated, isAdmin } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -18,15 +22,19 @@ export default function ProtectedRoute({ requireAdmin = false }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return <Navigate to={unauthenticatedRedirectTo} replace state={{ from: location }} />;
   }
 
-  if (requireAdmin && !isAdmin) {
+  const hasRoleAccess = Array.isArray(allowedRoles)
+    ? allowedRoles.includes(user?.role)
+    : !requireAdmin || isAdmin;
+
+  if (!hasRoleAccess) {
     return (
       <section className="mx-auto max-w-lg rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
         <h1 className="text-2xl font-bold text-slate-900">Access Denied</h1>
         <p className="mt-2 text-sm text-slate-600">
-          You do not have administrator permissions to view this page.
+          You do not have the required permissions to view this page.
         </p>
         <Link
           to="/"

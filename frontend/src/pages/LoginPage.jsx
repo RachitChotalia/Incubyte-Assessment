@@ -17,6 +17,12 @@ export default function LoginPage() {
           Create Account
         </Link>
       </p>
+      <p className="mt-2 text-center text-xs text-slate-500">
+        Administrator?{' '}
+        <Link to="/admin/login" className="font-medium text-slate-700 hover:text-indigo-600">
+          Sign in via Admin Portal
+        </Link>
+      </p>
     </section>
   );
 }

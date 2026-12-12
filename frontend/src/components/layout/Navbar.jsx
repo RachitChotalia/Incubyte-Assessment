@@ -12,14 +12,15 @@ function navLinkClass({ isActive }) {
 }
 
 export default function Navbar() {
-  const { user, isLoading, isAuthenticated, isAdmin } = useAuth();
+  const { user, isLoading, isAuthenticated, isAdmin, isOrganiser } = useAuth();
   const logoutMutation = useLogoutMutation();
   const navigate = useNavigate();
 
   function handleSignOut() {
+    const destination = isAdmin ? '/admin/login' : '/login';
     logoutMutation.mutate(undefined, {
       onSettled: () => {
-        navigate('/login', { replace: true });
+        navigate(destination, { replace: true });
       },
     });
   }
@@ -47,6 +48,11 @@ export default function Navbar() {
             {isAuthenticated && (
               <NavLink to="/my-bookings" className={navLinkClass}>
                 My Bookings
+              </NavLink>
+            )}
+            {isAuthenticated && isOrganiser && (
+              <NavLink to="/organiser" className={navLinkClass}>
+                Organiser
               </NavLink>
             )}
             {isAuthenticated && isAdmin && (

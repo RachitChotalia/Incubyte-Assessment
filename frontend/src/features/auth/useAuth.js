@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/queryClient.js';
-import { fetchCurrentUser, loginUser, logoutUser, registerUser } from './authApi.js';
+import {
+  fetchCurrentUser,
+  loginAdminUser,
+  loginUser,
+  logoutUser,
+  registerAdminRequest,
+  registerUser,
+} from './authApi.js';
 
 function applyAuthenticatedSession(queryClient, user) {
   queryClient.setQueryData(queryKeys.auth.me, user ?? null);
@@ -11,6 +18,7 @@ function clearAuthenticatedSession(queryClient) {
   queryClient.setQueryData(queryKeys.auth.me, null);
   queryClient.removeQueries({ queryKey: queryKeys.events.all });
   queryClient.removeQueries({ queryKey: queryKeys.bookings.me });
+  queryClient.removeQueries({ queryKey: queryKeys.admin.admins });
 }
 
 /**
@@ -24,6 +32,7 @@ export function useAuth() {
   });
 
   const user = query.data ?? null;
+  const role = user?.role;
 
   return {
     user,
@@ -32,12 +41,14 @@ export function useAuth() {
     isError: query.isError,
     error: query.error,
     isAuthenticated: Boolean(user),
-    isAdmin: user?.role === 'ADMIN',
+    isAdmin: role === 'ADMIN' || role === 'MASTER_ADMIN',
+    isMasterAdmin: role === 'MASTER_ADMIN',
+    isOrganiser: role === 'ORGANISER',
   };
 }
 
 /**
- * Sign in mutation that updates cached session state on success.
+ * Customer / Organiser sign in mutation.
  */
 export function useLoginMutation() {
   const queryClient = useQueryClient();
@@ -51,7 +62,21 @@ export function useLoginMutation() {
 }
 
 /**
- * Customer registration mutation that updates cached session state on success.
+ * Admin / Master Admin sign in mutation via dedicated `/auth/admin/login`.
+ */
+export function useAdminLoginMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: loginAdminUser,
+    onSuccess: (user) => {
+      applyAuthenticatedSession(queryClient, user);
+    },
+  });
+}
+
+/**
+ * Customer / Organiser registration mutation.
  */
 export function useRegisterMutation() {
   const queryClient = useQueryClient();
@@ -61,6 +86,15 @@ export function useRegisterMutation() {
     onSuccess: (user) => {
       applyAuthenticatedSession(queryClient, user);
     },
+  });
+}
+
+/**
+ * Admin request submission mutation (does not create an active session until Master Admin approval).
+ */
+export function useAdminRegisterMutation() {
+  return useMutation({
+    mutationFn: registerAdminRequest,
   });
 }
 

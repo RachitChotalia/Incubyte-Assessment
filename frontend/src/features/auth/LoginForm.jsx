@@ -5,14 +5,16 @@ import Alert from '../../components/ui/Alert.jsx';
 import Button from '../../components/ui/Button.jsx';
 import FormField from '../../components/ui/FormField.jsx';
 import { normalizeApiError } from '../../lib/apiClient.js';
-import { useLoginMutation } from './useAuth.js';
+import { useAdminLoginMutation, useLoginMutation } from './useAuth.js';
 import { validateLoginFields } from './validation.js';
 
-export default function LoginForm() {
+export default function LoginForm({ isAdminPortal = false }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
-  const loginMutation = useLoginMutation();
+  const customerLoginMutation = useLoginMutation();
+  const adminLoginMutation = useAdminLoginMutation();
+  const loginMutation = isAdminPortal ? adminLoginMutation : customerLoginMutation;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -35,7 +37,9 @@ export default function LoginForm() {
     }
 
     setFieldErrors({});
-    const redirectTo = getSafeRedirectPath(location.state?.from?.pathname);
+    const fallbackDestination = isAdminPortal ? '/admin' : '/';
+    const requestedFrom = location.state?.from?.pathname;
+    const redirectTo = requestedFrom ? getSafeRedirectPath(requestedFrom) : fallbackDestination;
 
     loginMutation.mutate(
       { email, password },
@@ -48,17 +52,18 @@ export default function LoginForm() {
   }
 
   const serverError = loginMutation.isError ? normalizeApiError(loginMutation.error) : null;
+  const submitLabel = isAdminPortal ? 'Sign In to Admin Portal' : 'Sign In';
 
   return (
     <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
       {serverError && <Alert variant="error">{serverError.message}</Alert>}
 
       <FormField
-        id="login-email"
+        id={isAdminPortal ? 'admin-login-email' : 'login-email'}
         label="Email"
         type="email"
         autoComplete="email"
-        placeholder="you@example.com"
+        placeholder={isAdminPortal ? 'admin@eventbook.local' : 'you@example.com'}
         value={email}
         onChange={(e) => {
           setEmail(e.target.value);
@@ -69,7 +74,7 @@ export default function LoginForm() {
       />
 
       <FormField
-        id="login-password"
+        id={isAdminPortal ? 'admin-login-password' : 'login-password'}
         label="Password"
         type="password"
         autoComplete="current-password"
@@ -84,7 +89,7 @@ export default function LoginForm() {
       />
 
       <Button type="submit" disabled={loginMutation.isPending} className="w-full">
-        {loginMutation.isPending ? 'Signing In...' : 'Sign In'}
+        {loginMutation.isPending ? 'Signing In...' : submitLabel}
       </Button>
     </form>
   );
