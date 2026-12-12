@@ -13,7 +13,7 @@ export function getSafeRedirectPath(pathname) {
  * Guard guest-only routes (/login, /register) by redirecting signed-in users away.
  */
 export default function GuestOnlyRoute() {
-  const { isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -25,7 +25,11 @@ export default function GuestOnlyRoute() {
   }
 
   if (isAuthenticated) {
-    const target = getSafeRedirectPath(location.state?.from?.pathname);
+    const isAdminUser = user?.role === 'ADMIN' || user?.role === 'MASTER_ADMIN';
+    const defaultTarget = isAdminUser && location.pathname.startsWith('/admin') ? '/admin' : '/';
+    const target = location.state?.from?.pathname
+      ? getSafeRedirectPath(location.state.from.pathname)
+      : defaultTarget;
     return <Navigate to={target} replace />;
   }
 

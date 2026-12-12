@@ -8,7 +8,11 @@ export function startServer() {
   const env = loadEnv();
   const app = createApp({ env });
 
-  const server = app.listen(env.PORT, () => {
+  const server = app.listen(env.PORT, (err) => {
+    if (err) {
+      console.error(`Failed to start server on port ${env.PORT}:`, err);
+      process.exit(1);
+    }
     console.log(`Server listening on port ${env.PORT} (${env.NODE_ENV})`);
   });
 

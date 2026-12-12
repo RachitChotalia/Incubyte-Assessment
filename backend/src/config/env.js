@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
@@ -99,10 +102,19 @@ export function parseEnv(rawEnv = process.env) {
   };
 }
 
+const backendEnvPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../.env',
+);
+
 /**
  * Load .env file (if present) and validate process.env on startup.
  */
 export function loadEnv(options = {}) {
-  dotenv.config(options);
+  const envOptions = { ...options };
+  if (!envOptions.path && !fs.existsSync(path.resolve(process.cwd(), '.env')) && fs.existsSync(backendEnvPath)) {
+    envOptions.path = backendEnvPath;
+  }
+  dotenv.config(envOptions);
   return parseEnv(process.env);
 }
