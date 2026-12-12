@@ -31,6 +31,7 @@ export function createBookingsRepository(prisma = getPrismaClient()) {
               "updated_at" = NOW()
           WHERE "id" = ${eventId}::uuid
             AND "deleted_at" IS NULL
+            AND "approval_status" = 'APPROVED'
             AND "date_time" > NOW()
             AND "seats_available" >= ${tickets}
           RETURNING
@@ -50,13 +51,14 @@ export function createBookingsRepository(prisma = getPrismaClient()) {
           const [statusRow] = await tx.$queryRaw`
             SELECT
               "deleted_at" AS "deletedAt",
+              "approval_status" AS "approvalStatus",
               ("date_time" <= NOW()) AS "isPast",
               "seats_available" AS "seatsAvailable"
             FROM "events"
             WHERE "id" = ${eventId}::uuid
           `;
 
-          if (!statusRow || statusRow.deletedAt !== null) {
+          if (!statusRow || statusRow.deletedAt !== null || statusRow.approvalStatus !== 'APPROVED') {
             throw new NotFoundError('Event not found');
           }
 

@@ -29,32 +29,48 @@ export function createEventsRouter({
 
   router.get('/', validate(listEventsSchema), controller.list);
   router.get('/search', validate(searchEventsSchema), controller.search);
+  router.get('/pending', requireRole('ADMIN', 'MASTER_ADMIN'), controller.listPending);
+  router.get('/mine', requireRole('ORGANISER', 'ADMIN', 'MASTER_ADMIN'), controller.listMine);
   router.get('/:id', validate(eventIdParamSchema), controller.getById);
 
   router.post(
     '/',
-    requireRole('ADMIN'),
+    requireRole('ADMIN', 'MASTER_ADMIN', 'ORGANISER'),
     validate(createEventSchema),
     controller.create,
   );
 
+  router.post(
+    '/:id/approve',
+    requireRole('ADMIN', 'MASTER_ADMIN'),
+    validate(eventIdParamSchema),
+    controller.approve,
+  );
+
+  router.post(
+    '/:id/reject',
+    requireRole('ADMIN', 'MASTER_ADMIN'),
+    validate(eventIdParamSchema),
+    controller.reject,
+  );
+
   router.put(
     '/:id',
-    requireRole('ADMIN'),
+    requireRole('ADMIN', 'MASTER_ADMIN'),
     validate(updateEventSchema),
     controller.update,
   );
 
   router.delete(
     '/:id',
-    requireRole('ADMIN'),
+    requireRole('ADMIN', 'MASTER_ADMIN'),
     validate(eventIdParamSchema),
     controller.remove,
   );
 
   router.post(
     '/:id/add-seats',
-    requireRole('ADMIN'),
+    requireRole('ADMIN', 'MASTER_ADMIN'),
     validate(addSeatsSchema),
     controller.addSeats,
   );

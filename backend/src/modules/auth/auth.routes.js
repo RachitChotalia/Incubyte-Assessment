@@ -4,7 +4,7 @@ import { validate } from '../../middleware/validate.js';
 import { createUsersRepository } from '../users/users.repository.js';
 import { createAuthController } from './auth.controller.js';
 import { createAuthService } from './auth.service.js';
-import { loginSchema, registerSchema } from './auth.validation.js';
+import { adminRegisterSchema, loginSchema, registerSchema } from './auth.validation.js';
 
 export function createAuthRouter({
   env,
@@ -18,7 +18,9 @@ export function createAuthRouter({
 
   router.get('/csrf', controller.getCsrf);
   router.post('/register', authLimiter, validate(registerSchema), controller.register);
+  router.post('/admin/register', authLimiter, validate(adminRegisterSchema), controller.adminRegister);
   router.post('/login', authLimiter, validate(loginSchema), controller.login);
+  router.post('/admin/login', authLimiter, validate(loginSchema), controller.adminLogin);
   router.get('/me', authenticate, controller.me);
   router.post('/logout', authenticate, controller.logout);
 

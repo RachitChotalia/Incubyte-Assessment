@@ -71,8 +71,27 @@ export function createAuthController({ env, authService }) {
       });
     },
 
+    async adminRegister(req, res) {
+      const result = await authService.registerAdminRequest(req.validated.body);
+      setNoStoreHeaders(res);
+      return res.status(201).json({
+        message: 'Admin access request submitted. Pending Master Admin approval.',
+        user: result.user,
+      });
+    },
+
     async login(req, res) {
       const result = await authService.login(req.validated.body);
+      setNoStoreHeaders(res);
+      setAuthCookies(res, result);
+      return res.status(200).json({
+        user: result.user,
+        csrfToken: result.csrfToken,
+      });
+    },
+
+    async adminLogin(req, res) {
+      const result = await authService.loginAdmin(req.validated.body);
       setNoStoreHeaders(res);
       setAuthCookies(res, result);
       return res.status(200).json({

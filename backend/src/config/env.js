@@ -48,6 +48,15 @@ const envSchema = z.object({
     .string({ required_error: 'is required' })
     .trim()
     .url('must be a valid URL'),
+  MASTER_ADMIN_EMAIL: z
+    .string({ required_error: 'is required' })
+    .trim()
+    .email('must be a valid email address')
+    .transform((value) => value.toLowerCase()),
+  MASTER_ADMIN_PASSWORD: z
+    .string({ required_error: 'is required' })
+    .min(8, 'must be at least 8 characters')
+    .max(128, 'must not exceed 128 characters'),
   RATE_LIMIT_ENABLED: z.preprocess(
     emptyToUndefined,
     z
@@ -84,6 +93,8 @@ export function parseEnv(rawEnv = process.env) {
     JWT_EXPIRES_IN: parsed.JWT_EXPIRES_IN,
     CSRF_SECRET: parsed.CSRF_SECRET,
     CORS_ORIGIN: parsed.CORS_ORIGIN,
+    MASTER_ADMIN_EMAIL: parsed.MASTER_ADMIN_EMAIL,
+    MASTER_ADMIN_PASSWORD: parsed.MASTER_ADMIN_PASSWORD,
     RATE_LIMIT_ENABLED: rateLimitEnabled,
   };
 }

@@ -8,6 +8,7 @@ import { ServiceUnavailableError } from './errors/AppError.js';
 import { createCsrfMiddleware } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRateLimiters } from './middleware/rateLimiter.js';
+import { createAdminRouter } from './modules/admin/admin.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import {
   createBookingsRouter,
@@ -64,6 +65,7 @@ export function createApp({
 
   apiRouter.use(createCsrfMiddleware(env));
   apiRouter.use('/auth', createAuthRouter({ env, authLimiter, usersRepository }));
+  apiRouter.use('/admin', createAdminRouter({ env, usersRepository }));
   apiRouter.use('/events', createEventsRouter({ env, usersRepository }));
   apiRouter.use('/events', createEventBookingRouter({ env, usersRepository }));
   apiRouter.use('/bookings', createBookingsRouter({ env, usersRepository }));
