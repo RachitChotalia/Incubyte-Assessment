@@ -214,5 +214,37 @@ describe('Ticket Booking APIs (Chapter 7)', () => {
       .set('Idempotency-Key', 'order-key-1')
       .send({ tickets: 2 });
     expect(diffEvent.status).toBe(409);
+
+    // Overlong Idempotency-Key header -> 400 VALIDATION_ERROR
+    const tooLongKey = await customerAgent
+      .post(`/api/events/${eventA.id}/book`)
+      .set('X-CSRF-Token', csrfToken)
+      .set('Idempotency-Key', 'k'.repeat(129))
+      .send({ tickets: 1 });
+    expect(tooLongKey.status).toBe(400);
+
+    // Failed booking with Idempotency-Key must not block retry once Admin adds seats
+    const { agent: adminAgent, csrfToken: adminCsrf } = await createAdminAgent(app, prisma);
+    const scarceEvent = await createSampleEvent({ eventCode: 'SCARCE-1', seatsAvailable: 1 });
+
+    const failedAttempt = await customerAgent
+      .post(`/api/events/${scarceEvent.id}/book`)
+      .set('X-CSRF-Token', csrfToken)
+      .set('Idempotency-Key', 'scarce-retry-key')
+      .send({ tickets: 3 });
+    expect(failedAttempt.status).toBe(409);
+
+    await adminAgent
+      .post(`/api/events/${scarceEvent.id}/add-seats`)
+      .set('X-CSRF-Token', adminCsrf)
+      .send({ seats: 4 });
+
+    const retryAfterAddSeats = await customerAgent
+      .post(`/api/events/${scarceEvent.id}/book`)
+      .set('X-CSRF-Token', csrfToken)
+      .set('Idempotency-Key', 'scarce-retry-key')
+      .send({ tickets: 3 });
+    expect(retryAfterAddSeats.status).toBe(201);
+    expect(retryAfterAddSeats.body.booking.event.seatsAvailable).toBe(2);
   });
 });
