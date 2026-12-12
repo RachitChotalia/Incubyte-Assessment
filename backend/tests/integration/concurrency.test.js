@@ -178,4 +178,43 @@ describe('Real PostgreSQL Booking & Inventory Concurrency (Chapter 7)', () => {
     const dbEvent = await prisma.event.findUnique({ where: { id: event.id } });
     expect(dbEvent.seatsAvailable).toBe(12);
   });
+
+  it('prevents double-refund when 5 concurrent cancel requests hit the same confirmed booking', async () => {
+    const event = await prisma.event.create({
+      data: {
+        eventCode: 'CANC-RACE',
+        name: 'Cancel Race Event',
+        venue: 'Studio',
+        category: 'theatre',
+        dateTime: new Date('2027-11-20T19:00:00.000Z'),
+        ticketPrice: new Prisma.Decimal('40.00'),
+        seatsAvailable: 10,
+      },
+    });
+
+    const { agent, csrfToken } = await registerUserAgent(app, {
+      email: 'cancel-racer@example.com',
+    });
+
+    const bookRes = await agent
+      .post(`/api/events/${event.id}/book`)
+      .set('X-CSRF-Token', csrfToken)
+      .send({ tickets: 4 });
+    expect(bookRes.status).toBe(201);
+    const bookingId = bookRes.body.booking.id;
+
+    const cancelResults = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        agent
+          .post(`/api/bookings/${bookingId}/cancel`)
+          .set('X-CSRF-Token', csrfToken),
+      ),
+    );
+
+    expect(cancelResults.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(cancelResults.filter((r) => r.status === 409)).toHaveLength(4);
+
+    const dbEvent = await prisma.event.findUnique({ where: { id: event.id } });
+    expect(dbEvent.seatsAvailable).toBe(10);
+  });
 });

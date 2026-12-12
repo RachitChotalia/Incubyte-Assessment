@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bookEventSchema,
+  cancelBookingSchema,
   extractIdempotencyKey,
 } from '../../src/modules/bookings/bookings.validation.js';
 
@@ -32,5 +33,10 @@ describe('Bookings Zod validation schemas', () => {
     expect(extractIdempotencyKey('   ')).toBeNull();
     expect(extractIdempotencyKey('  key-123  ')).toBe('key-123');
     expect(() => extractIdempotencyKey('x'.repeat(129))).toThrow();
+  });
+
+  it('validates cancelBookingSchema UUID params', () => {
+    expect(cancelBookingSchema.params.parse({ id: validId })).toEqual({ id: validId });
+    expect(() => cancelBookingSchema.params.parse({ id: 'invalid-uuid' })).toThrow();
   });
 });
