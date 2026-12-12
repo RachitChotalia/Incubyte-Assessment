@@ -5,6 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import { normalizeApiError } from '../../lib/apiClient.js';
+import { useAuth } from '../auth/useAuth.js';
 import { formatTicketPrice } from '../events/filterUtils.js';
 import BookingCard from './BookingCard.jsx';
 import { useCancelBookingMutation, useMyBookingsQuery } from './useBookings.js';
@@ -19,11 +20,12 @@ const STATUS_TABS = [
  * Logged-in customer's booking history list with status tabs and cancellation confirmation.
  */
 export default function MyBookingsView() {
+  const { isAuthenticated } = useAuth();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [bookingToCancel, setBookingToCancel] = useState(null);
   const [cancelSuccessMessage, setCancelSuccessMessage] = useState('');
 
-  const bookingsQuery = useMyBookingsQuery();
+  const bookingsQuery = useMyBookingsQuery({ enabled: isAuthenticated });
   const cancelMutation = useCancelBookingMutation();
   const { reset: resetCancelMutation } = cancelMutation;
 

@@ -32,15 +32,15 @@ const ADMIN_STATUS_VARIANT = {
 };
 
 export default function AdminDashboard() {
-  const { isMasterAdmin } = useAuth();
+  const { isAdmin, isMasterAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState('events');
   const [feedback, setFeedback] = useState(null);
   const [formModalState, setFormModalState] = useState({ open: false, event: null });
   const [seatsTarget, setSeatsTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const eventsQuery = useAdminEventsQuery();
-  const pendingEventsQuery = usePendingEventsQuery();
+  const eventsQuery = useAdminEventsQuery({ enabled: isAdmin });
+  const pendingEventsQuery = usePendingEventsQuery({ enabled: isAdmin });
   const adminUsersQuery = useAdminUsersQuery({ enabled: isMasterAdmin });
 
   const deleteMutation = useDeleteEventMutation();

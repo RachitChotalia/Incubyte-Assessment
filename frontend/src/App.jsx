@@ -20,7 +20,10 @@ import RegisterPage from './pages/RegisterPage.jsx';
 apiClient.setUnauthorizedHandler(() => {
   apiClient.clearCsrfToken();
   queryClient.setQueryData(queryKeys.auth.me, null);
+  queryClient.cancelQueries({ queryKey: queryKeys.bookings.me });
   queryClient.removeQueries({ queryKey: queryKeys.bookings.me });
+  queryClient.cancelQueries({ queryKey: queryKeys.admin.admins });
+  queryClient.removeQueries({ queryKey: queryKeys.admin.admins });
 });
 
 export function AppRoutes() {

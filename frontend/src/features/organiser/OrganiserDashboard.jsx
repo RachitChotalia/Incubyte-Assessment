@@ -4,6 +4,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Spinner from '../../components/ui/Spinner.jsx';
 import { normalizeApiError } from '../../lib/apiClient.js';
+import { useAuth } from '../auth/useAuth.js';
 import EventFormModal from '../admin/EventFormModal.jsx';
 import { useMyOrganiserEventsQuery } from '../admin/useAdmin.js';
 import {
@@ -22,9 +23,10 @@ const APPROVAL_BADGE_VARIANT = {
  * Organiser portal allowing event proposals and approval-status tracking.
  */
 export default function OrganiserDashboard() {
+  const { isOrganiser } = useAuth();
   const [modalOpen, setModalOpen] = useState(false);
   const [submissionNotice, setSubmissionNotice] = useState('');
-  const myEventsQuery = useMyOrganiserEventsQuery();
+  const myEventsQuery = useMyOrganiserEventsQuery({ enabled: isOrganiser });
   const submissions = myEventsQuery.data ?? [];
 
   return (
