@@ -134,7 +134,7 @@ describe('My Bookings & Cancellation UI (Chapter 12)', () => {
 
     const upcomingCard = screen.getByRole('article', { name: /midnight jazz night/i });
     expect(within(upcomingCard).getByText('$91.00')).toBeInTheDocument();
-    expect(within(upcomingCard).getByText('2 tickets')).toBeInTheDocument();
+    expect(within(upcomingCard).getByText('2 tickets ($45.50 each)')).toBeInTheDocument();
     expect(within(upcomingCard).getByText('CONFIRMED')).toBeInTheDocument();
     expect(
       within(upcomingCard).getByRole('button', { name: /cancel booking/i }),
@@ -229,9 +229,17 @@ describe('My Bookings & Cancellation UI (Chapter 12)', () => {
   });
 
   it('shows empty state with link back to Browse Events when user has no bookings', async () => {
-    apiClient.get.mockResolvedValueOnce({ data: { bookings: [] } });
+    const user = userEvent.setup();
+    apiClient.get
+      .mockRejectedValueOnce({
+        response: { status: 500, data: { error: { message: 'Failed to load bookings' } } },
+      })
+      .mockResolvedValueOnce({ data: { bookings: [] } });
 
     renderMyBookings();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load bookings');
+    await user.click(screen.getByRole('button', { name: /try again/i }));
 
     expect(await screen.findByText(/no bookings yet/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /browse events/i })).toHaveAttribute('href', '/');

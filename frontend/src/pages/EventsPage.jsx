@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Alert from '../components/ui/Alert.jsx';
 import Button from '../components/ui/Button.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import { useAuth } from '../features/auth/useAuth.js';
+import BookModal from '../features/bookings/BookModal.jsx';
 import EventCard from '../features/events/EventCard.jsx';
 import EventFilters from '../features/events/EventFilters.jsx';
 import {
   areEventFiltersActive,
+  formatTicketPrice,
   parseEventFiltersFromSearchParams,
   serializeEventFiltersToParams,
 } from '../features/events/filterUtils.js';
@@ -16,6 +19,9 @@ import { normalizeApiError } from '../lib/apiClient.js';
 export default function EventsPage() {
   const { isLoading: isAuthLoading, isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [confirmedBooking, setConfirmedBooking] = useState(null);
+
   const filters = parseEventFiltersFromSearchParams(searchParams);
   const hasActiveFilters = areEventFiltersActive(filters);
 
@@ -75,6 +81,34 @@ export default function EventsPage() {
         </div>
       ) : (
         <>
+          {confirmedBooking && (
+            <Alert variant="success" title="Booking Confirmed">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  Reserved {confirmedBooking.tickets}{' '}
+                  {confirmedBooking.tickets === 1 ? 'ticket' : 'tickets'} for{' '}
+                  {confirmedBooking.event?.name || 'your event'} (
+                  {formatTicketPrice(confirmedBooking.totalPrice)}).
+                </span>
+                <div className="flex items-center gap-3">
+                  <Link
+                    to="/my-bookings"
+                    className="font-semibold text-emerald-900 underline hover:text-emerald-700"
+                  >
+                    View My Bookings
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmedBooking(null)}
+                    className="text-xs font-medium text-emerald-800 hover:underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            </Alert>
+          )}
+
           <EventFilters
             filters={filters}
             hasActiveFilters={hasActiveFilters}
@@ -118,10 +152,27 @@ export default function EventsPage() {
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {events.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onBook={(targetEvent) => {
+                    setConfirmedBooking(null);
+                    setSelectedEvent(targetEvent);
+                  }}
+                />
               ))}
             </div>
           )}
+
+          <BookModal
+            event={selectedEvent}
+            isOpen={Boolean(selectedEvent)}
+            onClose={() => setSelectedEvent(null)}
+            onBooked={(booking) => {
+              setSelectedEvent(null);
+              setConfirmedBooking(booking);
+            }}
+          />
         </>
       )}
     </section>

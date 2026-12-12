@@ -77,7 +77,7 @@ describe('Ticket Booking Flow (Chapter 12)', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: /book tickets/i })).toBeInTheDocument();
-    expect(within(dialog).getByText('$19.99')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('$19.99')).toHaveLength(2);
 
     const ticketInput = within(dialog).getByLabelText(/number of tickets/i);
     await user.clear(ticketInput);

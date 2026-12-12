@@ -29,15 +29,22 @@ export function parsePriceToCents(value) {
 }
 
 /**
+ * Format exact integer cents into currency notation (e.g. 4550 -> "$45.50") without floats.
+ */
+export function formatPriceFromCents(cents) {
+  const safeCents = Number.isFinite(cents) ? Math.trunc(cents) : 0;
+  const dollars = Math.floor(safeCents / 100).toLocaleString('en-US');
+  const remainder = String(safeCents % 100).padStart(2, '0');
+  return `$${dollars}.${remainder}`;
+}
+
+/**
  * Format a numeric string price from the API (e.g. "45.50") as currency without floats.
  */
 export function formatTicketPrice(ticketPrice) {
   const cents = parsePriceToCents(ticketPrice);
   if (cents === null) return `$${ticketPrice}`;
-
-  const dollars = Math.floor(cents / 100).toLocaleString('en-US');
-  const remainder = String(cents % 100).padStart(2, '0');
-  return `$${dollars}.${remainder}`;
+  return formatPriceFromCents(cents);
 }
 
 /**
