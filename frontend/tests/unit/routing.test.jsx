@@ -4,10 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { AppRoutes } from '../../src/App.jsx';
-import { createAppQueryClient } from '../../src/lib/queryClient.js';
+import { createAppQueryClient, queryKeys } from '../../src/lib/queryClient.js';
 
-function renderWithRouter(initialEntries = ['/']) {
+function renderWithRouter(initialEntries = ['/'], preloadedUser = null) {
   const queryClient = createAppQueryClient({ disableRetry: true });
+  queryClient.setQueryData(queryKeys.auth.me, preloadedUser);
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={initialEntries}>
@@ -17,14 +18,35 @@ function renderWithRouter(initialEntries = ['/']) {
   );
 }
 
-describe('SPA Routing & Layout Shell (Chapter 9)', () => {
-  it('renders the navigation shell and navigates client-side across core routes without reload', async () => {
+describe('SPA Routing & Layout Shell (Chapter 9 + Chapter 10)', () => {
+  it('renders guest navigation shell and navigates client-side across public and auth routes', async () => {
     const user = userEvent.setup();
-    renderWithRouter(['/']);
+    renderWithRouter(['/'], null);
 
     expect(screen.getByRole('heading', { name: /event ticket booking/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /events/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: /main navigation/i });
+    expect(within(nav).getByRole('link', { name: /events/i })).toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: /my bookings/i })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
+
+    await user.click(within(nav).getByRole('link', { name: /sign in/i }));
+    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+
+    await user.click(within(nav).getByRole('link', { name: /create account/i }));
+    expect(screen.getByRole('heading', { name: /create account/i })).toBeInTheDocument();
+
+    await user.click(within(nav).getByRole('link', { name: /^events$/i }));
+    expect(screen.getByRole('heading', { name: /event ticket booking/i })).toBeInTheDocument();
+  });
+
+  it('navigates across authenticated customer and admin routes without full page reload', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(['/'], {
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'ADMIN',
+    });
 
     const nav = screen.getByRole('navigation', { name: /main navigation/i });
     await user.click(within(nav).getByRole('link', { name: /my bookings/i }));
@@ -32,16 +54,10 @@ describe('SPA Routing & Layout Shell (Chapter 9)', () => {
 
     await user.click(within(nav).getByRole('link', { name: /admin/i }));
     expect(screen.getByRole('heading', { name: /admin dashboard/i })).toBeInTheDocument();
-
-    await user.click(within(nav).getByRole('link', { name: /sign in/i }));
-    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
-
-    await user.click(within(nav).getByRole('link', { name: /create account/i }));
-    expect(screen.getByRole('heading', { name: /create account/i })).toBeInTheDocument();
   });
 
   it('renders a 404 page with a link back to events for unknown routes', () => {
-    renderWithRouter(['/unknown-page']);
+    renderWithRouter(['/unknown-page'], null);
 
     expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to events/i })).toHaveAttribute('href', '/');

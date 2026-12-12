@@ -1,6 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout.jsx';
+import AdminRoute from './components/routing/AdminRoute.jsx';
+import GuestOnlyRoute from './components/routing/GuestOnlyRoute.jsx';
+import ProtectedRoute from './components/routing/ProtectedRoute.jsx';
 import { apiClient } from './lib/apiClient.js';
 import { queryClient, queryKeys } from './lib/queryClient.js';
 import AdminPage from './pages/AdminPage.jsx';
@@ -11,7 +14,9 @@ import NotFoundPage from './pages/NotFoundPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 
 apiClient.setUnauthorizedHandler(() => {
+  apiClient.clearCsrfToken();
   queryClient.setQueryData(queryKeys.auth.me, null);
+  queryClient.removeQueries({ queryKey: queryKeys.bookings.me });
 });
 
 export function AppRoutes() {
@@ -19,10 +24,16 @@ export function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/" element={<EventsPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/my-bookings" element={<MyBookingsPage />} />
-        <Route path="/admin" element={<AdminPage />} />
+        <Route element={<GuestOnlyRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/my-bookings" element={<MyBookingsPage />} />
+        </Route>
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

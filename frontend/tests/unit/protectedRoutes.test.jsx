@@ -72,11 +72,13 @@ describe('Protected Routes & Auth-Aware Navigation (Chapter 10)', () => {
   it('redirects unauthenticated users from /my-bookings and /admin to /login', async () => {
     apiClient.get.mockRejectedValue({ response: { status: 401 } });
 
-    renderAppAt(['/my-bookings']);
+    const bookingsRender = renderAppAt(['/my-bookings']);
     expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    bookingsRender.unmount();
 
-    renderAppAt(['/admin']);
-    expect(await screen.findAllByRole('heading', { name: /sign in/i })).toHaveLength(2);
+    const adminRender = renderAppAt(['/admin']);
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    adminRender.unmount();
   });
 
   it('blocks non-admin customers on /admin with Access Denied and hides Admin nav link', () => {
@@ -119,13 +121,18 @@ describe('Protected Routes & Auth-Aware Navigation (Chapter 10)', () => {
   });
 
   it('redirects already-authenticated users away from /login and /register', () => {
-    renderAppAt(['/login'], {
+    const user = {
       id: 'u1',
       name: 'Alice',
       email: 'alice@example.com',
       role: 'CUSTOMER',
-    });
+    };
 
+    const loginRender = renderAppAt(['/login'], user);
+    expect(screen.getByRole('heading', { name: /event ticket booking/i })).toBeInTheDocument();
+    loginRender.unmount();
+
+    renderAppAt(['/register'], user);
     expect(screen.getByRole('heading', { name: /event ticket booking/i })).toBeInTheDocument();
   });
 });
