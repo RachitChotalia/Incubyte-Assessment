@@ -17,6 +17,12 @@ export const bookEventSchema = {
     .strict(),
 };
 
+export const cancelBookingSchema = {
+  params: z.object({
+    id: z.string().uuid('Invalid booking ID format'),
+  }),
+};
+
 /**
  * Validate and normalize an optional Idempotency-Key request header.
  */

@@ -9,7 +9,10 @@ import { createCsrfMiddleware } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createRateLimiters } from './middleware/rateLimiter.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
-import { createEventBookingRouter } from './modules/bookings/bookings.routes.js';
+import {
+  createBookingsRouter,
+  createEventBookingRouter,
+} from './modules/bookings/bookings.routes.js';
 import { createEventsRouter } from './modules/events/events.routes.js';
 
 /**
@@ -63,6 +66,7 @@ export function createApp({
   apiRouter.use('/auth', createAuthRouter({ env, authLimiter, usersRepository }));
   apiRouter.use('/events', createEventsRouter({ env, usersRepository }));
   apiRouter.use('/events', createEventBookingRouter({ env, usersRepository }));
+  apiRouter.use('/bookings', createBookingsRouter({ env, usersRepository }));
 
   if (typeof configureRoutes === 'function') {
     configureRoutes(apiRouter);

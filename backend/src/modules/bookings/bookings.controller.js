@@ -13,5 +13,19 @@ export function createBookingsController({ bookingsService }) {
 
       return res.status(isReplay ? 200 : 201).json({ booking });
     },
+
+    async listMine(req, res) {
+      const bookings = await bookingsService.getMyBookings(req.user.id);
+      return res.status(200).json({ bookings });
+    },
+
+    async cancel(req, res) {
+      const booking = await bookingsService.cancelBooking({
+        bookingId: req.validated.params.id,
+        userId: req.user.id,
+      });
+
+      return res.status(200).json({ booking });
+    },
   };
 }

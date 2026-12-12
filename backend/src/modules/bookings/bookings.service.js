@@ -14,7 +14,14 @@ export function formatBooking(booking) {
     status: booking.status,
     bookedAt: new Date(booking.bookedAt).toISOString(),
     cancelledAt: booking.cancelledAt ? new Date(booking.cancelledAt).toISOString() : null,
-    ...(booking.event ? { event: formatEvent(booking.event) } : {}),
+    ...(booking.event
+      ? {
+          event: {
+            ...formatEvent(booking.event),
+            isDeleted: Boolean(booking.event.deletedAt),
+          },
+        }
+      : {}),
   };
 }
 
@@ -61,6 +68,19 @@ export function createBookingsService({
         }
         throw err;
       }
+    },
+
+    async getMyBookings(userId) {
+      const bookings = await bookingsRepository.findByUserId(userId);
+      return bookings.map(formatBooking);
+    },
+
+    async cancelBooking({ bookingId, userId }) {
+      const cancelled = await bookingsRepository.cancelBookingTransaction({
+        bookingId,
+        userId,
+      });
+      return formatBooking(cancelled);
     },
   };
 }
