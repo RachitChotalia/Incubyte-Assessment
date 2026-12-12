@@ -14,10 +14,12 @@ const daysFromNow = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
  */
 export async function seedDatabase(prisma = getPrismaClient()) {
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin@12345';
+  const organiserPassword = process.env.SEED_ORGANISER_PASSWORD || 'Organiser@12345';
   const customerPassword = process.env.SEED_CUSTOMER_PASSWORD || 'Customer@12345';
 
-  const [adminHash, customerHash] = await Promise.all([
+  const [adminHash, organiserHash, customerHash] = await Promise.all([
     bcrypt.hash(adminPassword, SALT_ROUNDS),
+    bcrypt.hash(organiserPassword, SALT_ROUNDS),
     bcrypt.hash(customerPassword, SALT_ROUNDS),
   ]);
 
@@ -26,6 +28,7 @@ export async function seedDatabase(prisma = getPrismaClient()) {
     update: {
       name: 'Platform Admin',
       role: 'ADMIN',
+      adminStatus: 'APPROVED',
       passwordHash: adminHash,
     },
     create: {
@@ -33,6 +36,24 @@ export async function seedDatabase(prisma = getPrismaClient()) {
       email: 'admin@eventbook.local',
       passwordHash: adminHash,
       role: 'ADMIN',
+      adminStatus: 'APPROVED',
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: 'organiser@eventbook.local' },
+    update: {
+      name: 'Event Organiser',
+      role: 'ORGANISER',
+      adminStatus: 'APPROVED',
+      passwordHash: organiserHash,
+    },
+    create: {
+      name: 'Event Organiser',
+      email: 'organiser@eventbook.local',
+      passwordHash: organiserHash,
+      role: 'ORGANISER',
+      adminStatus: 'APPROVED',
     },
   });
 
@@ -41,6 +62,7 @@ export async function seedDatabase(prisma = getPrismaClient()) {
     update: {
       name: 'Demo Customer',
       role: 'CUSTOMER',
+      adminStatus: 'APPROVED',
       passwordHash: customerHash,
     },
     create: {
@@ -48,6 +70,7 @@ export async function seedDatabase(prisma = getPrismaClient()) {
       email: 'customer@eventbook.local',
       passwordHash: customerHash,
       role: 'CUSTOMER',
+      adminStatus: 'APPROVED',
     },
   });
 

@@ -6,6 +6,8 @@ const validBaseEnv = {
   JWT_SECRET: 'a'.repeat(32),
   CSRF_SECRET: 'b'.repeat(32),
   CORS_ORIGIN: 'http://localhost:5173',
+  MASTER_ADMIN_EMAIL: 'Master@EventBook.local ',
+  MASTER_ADMIN_PASSWORD: 'MasterSecretPassword@123',
 };
 
 describe('Backend environment validation (parseEnv)', () => {
@@ -22,6 +24,8 @@ describe('Backend environment validation (parseEnv)', () => {
       CSRF_SECRET: validBaseEnv.CSRF_SECRET,
       CORS_ORIGIN: validBaseEnv.CORS_ORIGIN,
       RATE_LIMIT_ENABLED: true,
+      MASTER_ADMIN_EMAIL: 'master@eventbook.local',
+      MASTER_ADMIN_PASSWORD: validBaseEnv.MASTER_ADMIN_PASSWORD,
     });
   });
 
@@ -128,5 +132,40 @@ describe('Backend environment validation (parseEnv)', () => {
         PORT: 'not-a-number',
       }),
     ).toThrow(/PORT/);
+  });
+
+  it('validates MASTER_ADMIN_EMAIL and MASTER_ADMIN_PASSWORD without leaking password', () => {
+    let missingMasterError = '';
+    try {
+      parseEnv({
+        DATABASE_URL: validBaseEnv.DATABASE_URL,
+        JWT_SECRET: validBaseEnv.JWT_SECRET,
+        CSRF_SECRET: validBaseEnv.CSRF_SECRET,
+        CORS_ORIGIN: validBaseEnv.CORS_ORIGIN,
+        MASTER_ADMIN_EMAIL: 'master@example.com',
+      });
+    } catch (err) {
+      missingMasterError = err.message;
+    }
+    expect(missingMasterError).toMatch(/MASTER_ADMIN_PASSWORD/);
+
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        MASTER_ADMIN_EMAIL: 'not-an-email',
+      }),
+    ).toThrow(/MASTER_ADMIN_EMAIL/);
+
+    let shortPasswordError = '';
+    try {
+      parseEnv({
+        ...validBaseEnv,
+        MASTER_ADMIN_PASSWORD: 'short',
+      });
+    } catch (err) {
+      shortPasswordError = err.message;
+    }
+    expect(shortPasswordError).toMatch(/MASTER_ADMIN_PASSWORD/);
+    expect(shortPasswordError).not.toContain('short');
   });
 });

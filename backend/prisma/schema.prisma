@@ -10,7 +10,21 @@ datasource db {
 
 enum UserRole {
   CUSTOMER
+  ORGANISER
   ADMIN
+  MASTER_ADMIN
+}
+
+enum AdminStatus {
+  APPROVED
+  PENDING
+  REJECTED
+}
+
+enum EventApprovalStatus {
+  APPROVED
+  PENDING
+  REJECTED
 }
 
 enum BookingStatus {
@@ -19,34 +33,42 @@ enum BookingStatus {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  name         String
-  email        String    @unique
-  passwordHash String    @map("password_hash")
-  role         UserRole  @default(CUSTOMER)
-  tokenVersion Int       @default(1) @map("token_version")
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
-  bookings     Booking[]
+  id              String      @id @default(uuid()) @db.Uuid
+  name            String
+  email           String      @unique
+  passwordHash    String      @map("password_hash")
+  role            UserRole    @default(CUSTOMER)
+  adminStatus     AdminStatus @default(APPROVED) @map("admin_status")
+  tokenVersion    Int         @default(1) @map("token_version")
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+  bookings        Booking[]
+  organisedEvents Event[]     @relation("OrganiserEvents")
 
+  @@index([role, adminStatus])
   @@map("users")
 }
 
 model Event {
-  id             String    @id @default(uuid()) @db.Uuid
-  eventCode      String    @unique @map("event_code")
+  id             String              @id @default(uuid()) @db.Uuid
+  eventCode      String              @unique @map("event_code")
   name           String
   venue          String
   category       String
-  dateTime       DateTime  @map("date_time") @db.Timestamptz
-  ticketPrice    Decimal   @map("ticket_price") @db.Decimal(10, 2)
-  seatsAvailable Int       @map("seats_available")
-  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  dateTime       DateTime            @map("date_time") @db.Timestamptz
+  ticketPrice    Decimal             @map("ticket_price") @db.Decimal(10, 2)
+  seatsAvailable Int                 @map("seats_available")
+  organiserId    String?             @map("organiser_id") @db.Uuid
+  approvalStatus EventApprovalStatus @default(APPROVED) @map("approval_status")
+  deletedAt      DateTime?           @map("deleted_at") @db.Timestamptz
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  organiser      User?               @relation("OrganiserEvents", fields: [organiserId], references: [id], onDelete: Restrict)
   bookings       Booking[]
 
   @@index([deletedAt, dateTime])
+  @@index([deletedAt, approvalStatus, dateTime])
+  @@index([organiserId, deletedAt])
   @@index([deletedAt, category, dateTime])
   @@index([deletedAt, ticketPrice])
   @@map("events")

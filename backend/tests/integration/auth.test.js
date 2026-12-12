@@ -340,7 +340,7 @@ describe('Authentication, Authorization & Security Integration (Chapter 4)', () 
     const custCookie = extractCookies(custLogin.headers['set-cookie']).access_token;
 
     const adminLogin = await request(gatedApp)
-      .post('/api/auth/login')
+      .post('/api/auth/admin/login')
       .set('Cookie', `csrf_token=${csrfCookie}`)
       .set('X-CSRF-Token', csrfToken)
       .send({ email: 'admin@example.com', password: 'Password123!' });
