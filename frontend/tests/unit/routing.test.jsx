@@ -27,6 +27,12 @@ describe('SPA Routing & Layout Shell (Chapter 9)', () => {
     expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
 
     const nav = screen.getByRole('navigation', { name: /main navigation/i });
+    await user.click(within(nav).getByRole('link', { name: /my bookings/i }));
+    expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
+
+    await user.click(within(nav).getByRole('link', { name: /admin/i }));
+    expect(screen.getByRole('heading', { name: /admin dashboard/i })).toBeInTheDocument();
+
     await user.click(within(nav).getByRole('link', { name: /sign in/i }));
     expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
 

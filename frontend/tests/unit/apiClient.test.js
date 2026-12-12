@@ -139,5 +139,23 @@ describe('Axios apiClient (CSRF & 401 handling)', () => {
       message: 'Unable to reach server. Please check your connection.',
       details: undefined,
     });
+
+    expect(
+      normalizeApiError({
+        message: 'Gateway Timeout',
+        response: { status: 504 },
+      }),
+    ).toEqual({
+      status: 504,
+      code: 'HTTP_ERROR',
+      message: 'Gateway Timeout',
+      details: undefined,
+    });
+
+    const client = createApiClient();
+    client.setCsrfToken('abc');
+    expect(client.getCsrfToken()).toBe('abc');
+    client.clearCsrfToken();
+    expect(client.getCsrfToken()).toBeNull();
   });
 });
