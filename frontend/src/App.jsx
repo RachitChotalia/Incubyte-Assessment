@@ -1,14 +1,40 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import AppLayout from './components/layout/AppLayout.jsx';
+import { apiClient } from './lib/apiClient.js';
+import { queryClient, queryKeys } from './lib/queryClient.js';
+import AdminPage from './pages/AdminPage.jsx';
+import EventsPage from './pages/EventsPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import MyBookingsPage from './pages/MyBookingsPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+
+apiClient.setUnauthorizedHandler(() => {
+  queryClient.setQueryData(queryKeys.auth.me, null);
+});
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<EventsPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/my-bookings" element={<MyBookingsPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">
-      <section className="max-w-xl w-full rounded-2xl bg-white p-8 shadow-sm border border-slate-200">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Event Ticket Booking System
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Development environment initialized.
-        </p>
-      </section>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }

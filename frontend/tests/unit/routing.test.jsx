@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -26,10 +26,11 @@ describe('SPA Routing & Layout Shell (Chapter 9)', () => {
     expect(screen.getByRole('link', { name: /events/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /my bookings/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: /sign in/i }));
+    const nav = screen.getByRole('navigation', { name: /main navigation/i });
+    await user.click(within(nav).getByRole('link', { name: /sign in/i }));
     expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('link', { name: /create account/i }));
+    await user.click(within(nav).getByRole('link', { name: /create account/i }));
     expect(screen.getByRole('heading', { name: /create account/i })).toBeInTheDocument();
   });
 
