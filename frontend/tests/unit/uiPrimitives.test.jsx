@@ -67,11 +67,21 @@ describe('UI primitives (Button, Alert, Badge, Spinner, Modal)', () => {
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('Book Tickets');
     expect(dialog).toHaveTextContent('Select seats');
+    expect(dialog).toHaveAttribute('data-lenis-prevent');
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(screen.getByTestId('modal-scroll-body')).toHaveAttribute('data-lenis-prevent');
 
     await user.click(screen.getByRole('button', { name: /close modal/i }));
     await user.keyboard('{Escape}');
     await user.click(dialog);
 
     expect(onClose).toHaveBeenCalledTimes(3);
+
+    rerender(
+      <Modal isOpen={false} onClose={onClose} title="Book Tickets">
+        <p>Select seats</p>
+      </Modal>,
+    );
+    expect(document.body.style.overflow).toBe('');
   });
 });

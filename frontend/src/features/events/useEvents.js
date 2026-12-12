@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../lib/queryClient.js';
-import { fetchUpcomingEvents, searchUpcomingEvents } from './eventsApi.js';
+import { fetchEventById, fetchUpcomingEvents, searchUpcomingEvents } from './eventsApi.js';
 import { serializeEventFiltersToParams } from './filterUtils.js';
 
 /**
@@ -14,5 +14,16 @@ export function useEventsQuery(filters = {}, { enabled = true } = {}) {
     queryKey: isFiltered ? queryKeys.events.search(cleanParams) : queryKeys.events.list(),
     queryFn: () => (isFiltered ? searchUpcomingEvents(cleanParams) : fetchUpcomingEvents()),
     enabled,
+  });
+}
+
+/**
+ * Query live single-event dossier details backed by `GET /api/events/:id`.
+ */
+export function useEventDetailQuery(eventId, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: queryKeys.events.detail(eventId),
+    queryFn: () => fetchEventById(eventId),
+    enabled: Boolean(eventId) && enabled,
   });
 }

@@ -1,1 +1,165 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-serif: 'Instrument Serif', serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+:root {
+  /* Surfaces */
+  --bg-obsidian: #0C0B0A;
+  --bg-stage: #161412;
+  --bg-elevated: #1F1C18;
+  --bg-glass-nav: rgba(12, 11, 10, 0.78);
+
+  /* Ink */
+  --ink-primary: #F3EFE6;
+  --ink-secondary: #C6C0B4;
+  --ink-muted: #A19A8E;
+
+  /* Lines */
+  --hairline: rgba(243, 239, 230, 0.10);
+  --hairline-strong: rgba(243, 239, 230, 0.22);
+
+  /* Signature Accent */
+  --accent-tungsten: #F09D2B;
+  --accent-tungsten-hover: #F7B14A;
+  --accent-tungsten-ink: #0C0B0A;
+
+  /* Semantic Status (Editorial, Muted-Luxury Saturation) */
+  --status-confirmed: #4ADE80;
+  --status-warning: #F09D2B;
+  --status-danger: #EF5350;
+
+  /* Dynamic Stage Ambient Color (Updated via <canvas> poster sampler) */
+  --stage-ambient-rgb: 240, 157, 43;
+
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-serif: 'Instrument Serif', serif;
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    selection-background-color: rgba(240, 157, 43, 0.25);
+  }
+
+  ::selection {
+    background-color: rgba(240, 157, 43, 0.28);
+    color: var(--ink-primary);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent-tungsten);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural Matte Film Grain Overlay */
+.foyer-grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Living Dynamic Ambient Stage Backdrop */
+.foyer-ambient-stage {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(
+      ellipse 72% 76% at 78% 18%,
+      rgba(var(--stage-ambient-rgb), 0.24),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 55% 65% at 15% 88%,
+      rgba(var(--stage-ambient-rgb), 0.11),
+      transparent 60%
+    ),
+    linear-gradient(to right, rgba(243, 239, 230, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(243, 239, 230, 0.03) 1px, transparent 1px);
+  background-size: auto, auto, 56px 56px, 56px 56px;
+  transition: background-image 650ms var(--ease-editorial);
+}
+
+/* Pointer-Reactive Brushed Metal Sheen */
+.foyer-sheen {
+  position: relative;
+}
+
+.foyer-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms var(--ease-snappy);
+  background: radial-gradient(
+    440px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(var(--stage-ambient-rgb), 0.14),
+    transparent 65%
+  );
+}
+
+.foyer-sheen:hover::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+
+  .foyer-ambient-stage,
+  .foyer-sheen::before {
+    transition: none;
+  }
+}

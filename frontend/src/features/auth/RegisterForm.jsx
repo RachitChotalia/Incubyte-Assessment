@@ -83,7 +83,7 @@ export default function RegisterForm({ isAdminPortal = false }) {
           <p>{requestSuccess}</p>
           <Link
             to="/admin/login"
-            className="mt-2 inline-block font-semibold text-emerald-900 underline"
+            className="mt-2 inline-block font-semibold text-[#F09D2B] underline transition-colors hover:text-[#F7B14A]"
           >
             Go to Admin Portal Sign In
           </Link>
@@ -122,7 +122,7 @@ export default function RegisterForm({ isAdminPortal = false }) {
 
       {!isAdminPortal && (
         <div>
-          <label htmlFor="register-role" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="register-role" className="block text-sm font-medium text-[#C6C0B4]">
             Account Type
           </label>
           <select
@@ -133,7 +133,7 @@ export default function RegisterForm({ isAdminPortal = false }) {
               clearErrorOnChange('role');
             }}
             disabled={activeMutation.isPending}
-            className="mt-1 block h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            className="mt-1.5 block h-10 w-full rounded-lg border border-[rgba(243,239,230,0.18)] bg-[#0C0B0A] px-3.5 py-2 text-sm text-[#F3EFE6] transition-colors hover:border-[rgba(243,239,230,0.34)] focus:border-[#F09D2B] focus:outline-none focus:ring-2 focus:ring-[#F09D2B]/20 disabled:cursor-not-allowed disabled:bg-[#161412] disabled:text-[#A19A8E]"
           >
             <option value="CUSTOMER">Customer (Discover &amp; Book Events)</option>
             <option value="ORGANISER">Event Organiser (Propose Events for Approval)</option>

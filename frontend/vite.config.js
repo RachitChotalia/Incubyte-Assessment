@@ -1,6 +1,8 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+
+const devEnv = process.env.VITEST ? {} : loadEnv('development', process.cwd(), '');
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -8,7 +10,10 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: process.env.VITE_PROXY_TARGET || 'http://localhost:5000',
+        target:
+          process.env.VITE_PROXY_TARGET ||
+          (!process.env.VITEST ? devEnv.DEV_PROXY_TARGET : undefined) ||
+          'http://localhost:5000',
         changeOrigin: true,
       },
     },

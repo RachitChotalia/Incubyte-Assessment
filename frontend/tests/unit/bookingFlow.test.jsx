@@ -77,12 +77,12 @@ describe('Ticket Booking Flow (Chapter 12)', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { name: /book tickets/i })).toBeInTheDocument();
-    expect(within(dialog).getAllByText('$19.99')).toHaveLength(2);
+    expect(within(dialog).getAllByText('₹19.99')).toHaveLength(2);
 
     const ticketInput = within(dialog).getByLabelText(/number of tickets/i);
     await user.clear(ticketInput);
     await user.type(ticketInput, '3');
-    expect(within(dialog).getByText('$59.97')).toBeInTheDocument();
+    expect(within(dialog).getByText('₹59.97')).toBeInTheDocument();
 
     // Rejects exceeding available seats (4)
     await user.clear(ticketInput);
@@ -180,5 +180,56 @@ describe('Ticket Booking Flow (Chapter 12)', () => {
     );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(await screen.findByText('Sold Out')).toBeInTheDocument();
+  });
+
+  it('adjusts ticket quantity via accessible stepper controls bounded between 1 and available seats', async () => {
+    const user = userEvent.setup();
+    apiClient.get.mockResolvedValueOnce({ data: { events: [UPCOMING_EVENT] } });
+
+    renderBookingCatalog();
+
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+
+    const dialog = screen.getByRole('dialog');
+    const decreaseBtn = within(dialog).getByRole('button', { name: /decrease tickets/i });
+    const increaseBtn = within(dialog).getByRole('button', { name: /increase tickets/i });
+    const ticketInput = within(dialog).getByLabelText(/number of tickets/i);
+
+    expect(decreaseBtn).toBeDisabled();
+    expect(increaseBtn).toBeEnabled();
+    expect(ticketInput).toHaveValue(1);
+
+    await user.click(increaseBtn);
+    expect(ticketInput).toHaveValue(2);
+    expect(within(dialog).getByText('₹39.98')).toBeInTheDocument();
+    expect(decreaseBtn).toBeEnabled();
+
+    await user.click(increaseBtn);
+    await user.click(increaseBtn);
+    expect(ticketInput).toHaveValue(4);
+    expect(increaseBtn).toBeDisabled();
+
+    await user.click(decreaseBtn);
+    expect(ticketInput).toHaveValue(3);
+    expect(increaseBtn).toBeEnabled();
+  });
+
+  it('supports tactile allocation pass presets and renders zero-fee itemized monospace receipt', async () => {
+    const user = userEvent.setup();
+    apiClient.get.mockResolvedValueOnce({ data: { events: [UPCOMING_EVENT] } });
+
+    renderBookingCatalog();
+
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+
+    const dialog = screen.getByRole('dialog');
+    const pairButton = within(dialog).getByRole('radio', { name: /pair pass/i });
+    await user.click(pairButton);
+
+    expect(within(dialog).getByLabelText(/number of tickets/i)).toHaveValue(2);
+    expect(within(dialog).getByText('₹39.98')).toBeInTheDocument();
+    expect(within(dialog).getByText('₹0.00')).toBeInTheDocument();
   });
 });

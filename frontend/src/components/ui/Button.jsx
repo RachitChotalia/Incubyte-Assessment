@@ -1,12 +1,12 @@
 const VARIANT_CLASSES = {
   primary:
-    'bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500 disabled:bg-indigo-300',
+    'bg-[#F09D2B] text-[#0C0B0A] hover:bg-[#F7B14A] shadow-xs shadow-[#F09D2B]/20 focus-visible:ring-[#F09D2B] disabled:bg-[#F09D2B]/40 disabled:text-[#0C0B0A]/60 disabled:shadow-none',
   secondary:
-    'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus-visible:ring-slate-400 disabled:text-slate-400',
+    'bg-[#1F1C18] text-[#F3EFE6] border border-[rgba(243,239,230,0.22)] hover:bg-[#2A2620] hover:border-[rgba(243,239,230,0.4)] focus-visible:ring-[#F09D2B] disabled:text-[#A19A8E]/50 disabled:border-[rgba(243,239,230,0.10)] disabled:bg-[#161412]',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500 disabled:bg-rose-300',
+    'bg-[#EF5350] text-[#0C0B0A] hover:bg-[#F46B68] focus-visible:ring-[#EF5350] disabled:bg-[#EF5350]/40 disabled:text-[#0C0B0A]/60',
   ghost:
-    'bg-transparent text-slate-700 hover:bg-slate-100 focus-visible:ring-slate-400 disabled:text-slate-400',
+    'bg-transparent text-[#C6C0B4] hover:bg-white/6 hover:text-[#F3EFE6] focus-visible:ring-[#F09D2B] disabled:text-[#A19A8E]/40',
 };
 
 const SIZE_CLASSES = {
@@ -20,15 +20,17 @@ export default function Button({
   variant = 'primary',
   size = 'md',
   type = 'button',
-  className = '',
   disabled = false,
+  className = '',
   ...props
 }) {
   return (
     <button
       type={type}
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold tracking-tight transition-all duration-150 active:scale-[0.98] disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0C0B0A] disabled:cursor-not-allowed ${
+        VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
+      } ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${className}`}
       {...props}
     >
       {children}

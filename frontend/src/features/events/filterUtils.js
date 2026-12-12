@@ -29,21 +29,21 @@ export function parsePriceToCents(value) {
 }
 
 /**
- * Format exact integer cents into currency notation (e.g. 4550 -> "$45.50") without floats.
+ * Format exact integer paise/cents into INR notation (e.g. 4550 -> "₹45.50") without floats.
  */
 export function formatPriceFromCents(cents) {
   const safeCents = Number.isFinite(cents) ? Math.trunc(cents) : 0;
-  const dollars = Math.floor(safeCents / 100).toLocaleString('en-US');
+  const rupees = Math.floor(safeCents / 100).toLocaleString('en-IN');
   const remainder = String(safeCents % 100).padStart(2, '0');
-  return `$${dollars}.${remainder}`;
+  return `₹${rupees}.${remainder}`;
 }
 
 /**
- * Format a numeric string price from the API (e.g. "45.50") as currency without floats.
+ * Format a numeric string price from the API (e.g. "45.50") as INR without floats.
  */
 export function formatTicketPrice(ticketPrice) {
   const cents = parsePriceToCents(ticketPrice);
-  if (cents === null) return `$${ticketPrice}`;
+  if (cents === null) return `₹${ticketPrice}`;
   return formatPriceFromCents(cents);
 }
 
@@ -147,4 +147,64 @@ export function validateEventFilters(filters = {}) {
   }
 
   return errors;
+}
+
+/**
+ * Return user-friendly chip descriptors for active URL search parameters.
+ */
+export function getActiveFilterEntries(filters = {}) {
+  const clean = serializeEventFiltersToParams(filters);
+  const labels = {
+    q: 'Search',
+    name: 'Name',
+    venue: 'Venue',
+    category: 'Category',
+    startDate: 'From',
+    endDate: 'Until',
+    minPrice: 'Min Price',
+    maxPrice: 'Max Price',
+  };
+
+  const ariaTargets = {
+    q: 'keyword term',
+    name: 'title term',
+    venue: 'location bound',
+    category: 'stage discipline',
+    startDate: 'earliest date bound',
+    endDate: 'latest date bound',
+    minPrice: 'lower price bound',
+    maxPrice: 'upper price bound',
+  };
+
+  return Object.entries(clean).map(([key, value]) => {
+    let display = value;
+    if (key === 'category') {
+      display = formatCategoryLabel(value);
+    } else if (key === 'minPrice' || key === 'maxPrice') {
+      display = formatTicketPrice(value);
+    }
+    return {
+      key,
+      label: labels[key] || key,
+      ariaTarget: ariaTargets[key] || key,
+      display,
+    };
+  });
+}
+
+/**
+ * Sort events client-side cleanly using exact integer cents for pricing modes.
+ */
+export function sortEventsList(events = [], sortBy = 'date-asc') {
+  const copy = [...events];
+  if (sortBy === 'price-asc') {
+    return copy.sort((a, b) => (parsePriceToCents(a.ticketPrice) ?? 0) - (parsePriceToCents(b.ticketPrice) ?? 0));
+  }
+  if (sortBy === 'price-desc') {
+    return copy.sort((a, b) => (parsePriceToCents(b.ticketPrice) ?? 0) - (parsePriceToCents(a.ticketPrice) ?? 0));
+  }
+  if (sortBy === 'seats-desc') {
+    return copy.sort((a, b) => (Number(b.seatsAvailable) || 0) - (Number(a.seatsAvailable) || 0));
+  }
+  return copy.sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime());
 }

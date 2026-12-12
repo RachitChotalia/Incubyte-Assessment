@@ -249,4 +249,57 @@ describe('Admin Dashboard & Master Admin Approvals UI (Chapter 13)', () => {
       expect(apiClient.post).toHaveBeenCalledWith('/admin/admins/admin-1/reject');
     });
   });
+
+  it('filters managed events via quick search & availability controls and supports one-click seat increment presets', async () => {
+    const user = userEvent.setup();
+    const secondEvent = {
+      id: 'evt-pub-2',
+      eventCode: 'JAZZ-02',
+      name: 'Sold Out Jazz Ensemble',
+      venue: 'Small Velvet Room',
+      category: 'concert',
+      dateTime: '2028-08-18T20:00:00.000Z',
+      ticketPrice: '65.00',
+      seatsAvailable: 0,
+      approvalStatus: 'APPROVED',
+    };
+
+    apiClient.get.mockImplementation((url) => {
+      if (url === '/events') {
+        return Promise.resolve({ data: { events: [...PUBLISHED_EVENTS, secondEvent] } });
+      }
+      if (url === '/events/pending') return Promise.resolve({ data: { events: [] } });
+      return Promise.resolve({ data: {} });
+    });
+    apiClient.post.mockResolvedValueOnce({
+      data: { event: { ...secondEvent, seatsAvailable: 25 } },
+    });
+
+    renderAdminDashboard(REGULAR_ADMIN);
+
+    expect(await screen.findByText('Global Dev Summit')).toBeInTheDocument();
+    expect(screen.getByText('Sold Out Jazz Ensemble')).toBeInTheDocument();
+
+    const filterInput = screen.getByRole('searchbox', { name: /filter managed events/i });
+    await user.type(filterInput, 'Jazz');
+    expect(screen.getByText('Sold Out Jazz Ensemble')).toBeInTheDocument();
+    expect(screen.queryByText('Global Dev Summit')).not.toBeInTheDocument();
+
+    await user.clear(filterInput);
+    expect(screen.getByText('Global Dev Summit')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^sold out \(1\)$/i }));
+    expect(screen.getByText('Sold Out Jazz Ensemble')).toBeInTheDocument();
+    expect(screen.queryByText('Global Dev Summit')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /add seats/i }));
+    const seatsDialog = screen.getByRole('dialog');
+    await user.click(within(seatsDialog).getByRole('button', { name: '+25' }));
+    await user.click(within(seatsDialog).getByRole('button', { name: /confirm add seats/i }));
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith('/events/evt-pub-2/add-seats', { seats: 25 });
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(/updated seats/i);
+  });
 });

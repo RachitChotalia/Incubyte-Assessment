@@ -10,6 +10,7 @@ import { queryClient, queryKeys } from './lib/queryClient.js';
 import AdminLoginPage from './pages/AdminLoginPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import AdminRegisterPage from './pages/AdminRegisterPage.jsx';
+import EventDetailsPage from './pages/EventDetailsPage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import MyBookingsPage from './pages/MyBookingsPage.jsx';
@@ -38,6 +39,7 @@ export function AppRoutes() {
           <Route path="/admin/register" element={<AdminRegisterPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
+          <Route path="/events/:id" element={<EventDetailsPage />} />
           <Route path="/my-bookings" element={<MyBookingsPage />} />
         </Route>
         <Route element={<OrganiserRoute />}>

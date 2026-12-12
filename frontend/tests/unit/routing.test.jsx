@@ -70,4 +70,29 @@ describe('SPA Routing & Layout Shell (Chapter 9 + Chapter 10)', () => {
     expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to events/i })).toHaveAttribute('href', '/');
   });
+
+  it('toggles a responsive mobile navigation drawer and closes it after navigation', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(['/'], {
+      id: 'cust-1',
+      name: 'Alice Customer',
+      email: 'alice@example.com',
+      role: 'CUSTOMER',
+    });
+
+    const toggleButton = screen.getByRole('button', { name: /toggle navigation menu/i });
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: /mobile navigation/i })).not.toBeInTheDocument();
+
+    await user.click(toggleButton);
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
+
+    const mobileRegion = screen.getByRole('region', { name: /mobile navigation/i });
+    expect(within(mobileRegion).getByText('Alice Customer')).toBeInTheDocument();
+
+    await user.click(within(mobileRegion).getByRole('link', { name: /my bookings/i }));
+    expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /mobile navigation/i })).not.toBeInTheDocument();
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
+  });
 });

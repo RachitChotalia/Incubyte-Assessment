@@ -1,16 +1,16 @@
-# EventBook — Full-Stack Event Ticket Booking System
+# EventBook (FOYER) — Full-Stack Event Ticket Booking System
 
-A full-stack **Event Ticket Booking System** built with a **Node.js + Express 5 modular monolith** backend, **PostgreSQL + Prisma ORM** persistence, and a **React + Vite + Tailwind CSS + TanStack Query** single-page application (SPA), developed chapter-by-chapter using strict **Red-Green-Refactor Test-Driven Development (TDD)**.
+A full-stack **Event Ticket Booking System** built with a **Node.js + Express 5 modular monolith** backend, **PostgreSQL + Prisma ORM** persistence, and a **React + Vite + Tailwind CSS + TanStack Query + Motion** single-page application (SPA) styled in the dark nocturnal **FOYER** design system, developed chapter-by-chapter using strict **Red-Green-Refactor Test-Driven Development (TDD)**.
 
 ---
 
 ## Project Overview
 
-EventBook allows customers to discover and filter upcoming events, reserve tickets safely under concurrent load, view booking history, and cancel reservations before an event starts. It also provides role-separated workflows for:
+EventBook allows customers to discover and filter upcoming events, inspect split-column event dossiers, reserve tickets safely under concurrent load (formatted in INR `₹`), view digital theatre-pass tickets in their wallet, and cancel reservations before an event starts. It provides role-separated workflows for:
 
-- **Customers (`CUSTOMER`)**: Browse/search approved upcoming events, book tickets with real-time seat checks and `Idempotency-Key` support, inspect booking history (even if an event is later soft-deleted), and cancel upcoming bookings.
+- **Customers (`CUSTOMER`)**: Explore the 5-act FOYER landing stage and URL-synced Poster Gallery / Swiss Timetable (`/`) or dedicated Event Dossier page (`/events/:id`), book tickets in a two-column obsidian checkout modal with rolling odometer totals and `Idempotency-Key` support, inspect interactive 3D Theatre-Pass ticket stubs with die-cut notches and stub QR codes (`/my-bookings`), and cancel upcoming bookings (with preserved historical pricing even if an event is later soft-deleted).
 - **Event Organisers (`ORGANISER`)**: Register via `/register`, propose new events via `/organiser`, and track approval status (`PENDING`, `APPROVED`, `REJECTED`). Unapproved events remain hidden and unbookable until reviewed by an Admin.
-- **Administrators (`ADMIN`)**: Request access via `/admin/register` (starts `PENDING` until approved by the Master Admin), sign in via `/admin/login`, publish and manage events (create, update, soft-delete, add seats), and approve or reject Organiser event proposals.
+- **Administrators (`ADMIN`)**: Request access via `/admin/register` (starts `PENDING` until approved by the Master Admin), sign in via `/admin/login`, publish and manage events in the Operations Command Center (create, update, soft-delete, add seats with capacity progress telemetry & quick filters), and approve or reject Organiser event proposals.
 - **Master Admin (`MASTER_ADMIN`)**: Configured via `.env` (`MASTER_ADMIN_EMAIL` and `MASTER_ADMIN_PASSWORD`), signs in via `/admin/login`, holds all Admin capabilities, and is the sole authority able to approve, reject, or revoke regular Admin accounts.
 
 ---
@@ -18,13 +18,14 @@ EventBook allows customers to discover and filter upcoming events, reserve ticke
 ## Architecture & Core Engineering Highlights
 
 - **Concurrency-Safe Inventory & Bookings**: Ticket reservations (`POST /api/events/:id/book`), cancellations (`POST /api/bookings/:id/cancel`), seat additions (`POST /api/events/:id/add-seats`), and event approval transitions execute inside PostgreSQL transactions using atomic conditional `UPDATE ... RETURNING` statements paired with PostgreSQL `CHECK (seats_available >= 0)` and `CHECK (tickets >= 1)` constraints.
-- **Exact Monetary Arithmetic**: Ticket prices and historical booking totals are stored as PostgreSQL `DECIMAL(10, 2)` and manipulated on the backend with `Prisma.Decimal` (and integer cents in the React UI)—never JavaScript floating-point math.
+- **Exact Monetary Arithmetic (`INR ₹`)**: Ticket prices and historical booking totals are stored as PostgreSQL `DECIMAL(10, 2)`, manipulated on the backend with `Prisma.Decimal` (and exact integer paise/cents arithmetic in the React UI with `en-IN` currency formatting `₹`), never JavaScript floating-point math.
 - **Security & Session Revocation**:
   - HTTP-only `HS256` JWT cookies (`access_token`) with DB-backed `tokenVersion` verification; `POST /api/auth/logout` (or Master Admin rejection) increments `tokenVersion` so all existing sessions across tabs and devices are revoked immediately.
-  - Cryptographically random, HMAC-SHA256 **signed double-submit CSRF tokens** (`csrf_token` cookie + `X-CSRF-Token` header) verified with `crypto.timingSafeEqual`, alongside `Origin` / `Referer` allowlist checks, Helmet headers, CORS credentials allowlist, and rate limiting.
+  - Cryptographically random, HMAC-SHA256 **signed double-submit CSRF tokens** (`csrf_token` cookie + `X-CSRF-Token` header) verified with `crypto.timingSafeEqual`, alongside `Origin` / `Referer` allowlist checks, Helmet security headers, CORS credentials allowlist, and rate limiting.
   - Timing-safe `.env` comparison (`sha256` + `crypto.timingSafeEqual`) for `MASTER_ADMIN` login and uniform `401` errors on wrong passwords across portals to prevent account/role enumeration.
 - **Soft Deletion with Preserved History**: `DELETE /api/events/:id` sets `deleted_at` rather than purging rows, hiding deleted events from future discovery/bookings while preserving complete customer booking history (`GET /api/bookings/me`).
-- **Architecture Documentation**: See [Architecture.md](./Architecture.md) for schema, module boundaries, concurrency design, and Phase 2 extension paths.
+- **FOYER Frontend Craft**: Crafted without generic card templates using smoked-espresso/obsidian surfaces (`#0C0B0A` / `#161412`), warm parchment ink (`#F3EFE6`), Burnished Tungsten accents (`#F09D2B`), generative `<canvas>` stage posters (`FoyerPoster.jsx`), Lenis smooth scrolling with `data-lenis-prevent` scroll-locked modals, spring `layoutId` navigation/tab indicators, `RollingNumber` odometers, and `±5°` 3D tilt foil-sheen pass cards.
+- **Architecture & Design Docs**: See [Architecture.md](./Architecture.md) for schema, module boundaries, concurrency design, and Phase 2 extension paths, and [Design.md](./Design.md) for the FOYER visual and motion specification.
 
 ---
 
@@ -32,7 +33,7 @@ EventBook allows customers to discover and filter upcoming events, reserve ticke
 
 | Layer | Technologies |
 | --- | --- |
-| **Frontend** | React 19, Vite 7, Tailwind CSS 4, React Router 7, TanStack Query 5, Axios |
+| **Frontend** | React 19, Vite 7, Tailwind CSS 4, Motion (`motion/react`), Lenis, `lucide-react`, React Router 7, TanStack Query 5, Axios |
 | **Backend** | Node.js, Express 5, Prisma 6, Zod, `jsonwebtoken`, `bcrypt`, `helmet`, `cors`, `express-rate-limit` |
 | **Database** | PostgreSQL (local PostgreSQL for dev/test; Supabase-compatible pooled + direct URLs) |
 | **Testing** | Vitest, Supertest (against real local PostgreSQL), React Testing Library, jsdom, V8 coverage |
@@ -63,15 +64,16 @@ EventBook allows customers to discover and filter upcoming events, reserve ticke
 │   └── tests/                   # Unit + real PostgreSQL integration & concurrency suites
 ├── frontend/
 │   ├── src/
-│   │   ├── components/          # AppLayout, Navbar, ProtectedRoute/AdminRoute/OrganiserRoute, UI primitives
-│   │   ├── features/            # admin, auth, bookings, events, organiser feature modules
-│   │   ├── lib/                 # apiClient (Axios + CSRF + 401 handler), queryClient
-│   │   └── pages/               # Route compositions
-│   └── tests/                   # Unit & integration tests (React Testing Library + Vitest)
-├── docs/screenshots/            # Application screenshots
-├── prompts/                     # Unedited AI session transcript
+│   │   ├── components/          # AppLayout, Navbar, route guards, Modal, Toast, RollingNumber, Skeletons
+│   │   ├── features/            # admin, auth, bookings (3D BookingCard), events (FoyerPoster), organiser
+│   │   ├── lib/                 # apiClient, queryClient, motion tokens, ambientSampler
+│   │   └── pages/               # EventsPage, EventDetailsPage, MyBookingsPage, Admin/Organiser & Auth portals
+│   └── tests/                   # Unit & UI integration tests (React Testing Library + Vitest)
+├── docs/screenshots/            # Live FOYER application screenshots
+├── prompts/                     # Complete redacted AI session transcript (.jsonl)
 ├── Architecture.md
 ├── Assessment.md
+├── Design.md
 ├── package.json                 # Root workspace helper scripts
 └── README.md
 ```
@@ -196,19 +198,19 @@ npm run dev:frontend
 
 ## Screenshots
 
-### 1. Customer Event Discovery & URL-Synced Search Filters (`/`)
+### 1. Customer Event Discovery & FOYER Poster Gallery (`/`)
 ![Event Discovery Catalog](./docs/screenshots/events-catalog.png)
 
-### 2. Customer Booking History & Cancellation (`/my-bookings`)
+### 2. Patron Pass Wallet — 3D Theatre-Pass Stubs & Cancellation (`/my-bookings`)
 ![My Bookings View](./docs/screenshots/my-bookings.png)
 
-### 3. Organiser Portal & Event Submission Status (`/organiser`)
+### 3. Organiser Portal — Creator Programme Desk (`/organiser`)
 ![Organiser Portal](./docs/screenshots/organiser-portal.png)
 
 ### 4. Master Admin Portal — Admin Approvals (`/admin`)
 ![Master Admin Approvals](./docs/screenshots/master-admin-approvals.png)
 
-### 5. Admin Dashboard — Event CRUD & Seat Management (`/admin`)
+### 5. Admin Dashboard — Operations Command Center (`/admin`)
 ![Admin Dashboard Event Management](./docs/screenshots/admin-dashboard.png)
 
 ---
@@ -221,17 +223,17 @@ All automated tests and production builds were executed after the final code edi
 
 | Suite | Command | Result | Coverage (V8) |
 | --- | --- | --- | --- |
-| **Backend (Unit + Real PostgreSQL Integration & Concurrency)** | `npm --prefix backend test -- --coverage` | **20 files passed, 92 tests passed** (`9.45s`) | **97.47%** Stmts \| **93.89%** Branch \| **99.26%** Funcs \| **97.47%** Lines |
-| **Frontend (React Testing Library + Vitest)** | `npm --prefix frontend test -- --reporter=verbose --coverage` | **16 files passed, 58 tests passed** (`1.93s`) | **97.72%** Stmts \| **87.68%** Branch \| **92.16%** Funcs \| **97.72%** Lines |
-| **Frontend Production Build** | `npm --prefix frontend run build` | **Passed** (`189 modules transformed`, `480ms`) | — |
-| **Total Test Cases** | `npm test` | **36 test files, 150 tests passed (0 skipped, 0 failed)** | — |
+| **Backend (Unit + Real PostgreSQL Integration & Concurrency)** | `npm --prefix backend test -- --coverage` | **20 files passed, 92 tests passed** (`9.53s`) | **97.47%** Stmts \| **93.89%** Branch \| **99.26%** Funcs \| **97.47%** Lines |
+| **Frontend (React Testing Library + Vitest)** | `npm --prefix frontend test -- --reporter=verbose --coverage` | **17 files passed, 71 tests passed** (`4.06s`) | **93.96%** Stmts \| **84.13%** Branch \| **84.70%** Funcs \| **93.96%** Lines |
+| **Frontend Production Build** | `npm --prefix frontend run build` | **Passed** (`2855 modules transformed`, `1.20s`) | — |
+| **Total Test Cases** | `npm test` | **37 test files, 163 tests passed (0 skipped, 0 failed)** | — |
 
 ### Key Scenarios Covered
 
 - **Database Schema & Concurrency (`concurrency.test.js`, `database.test.js`)**: `Promise.all` race tests verifying zero negative seat inventory when competing for the last remaining seats, atomic `Idempotency-Key` deduplication, atomic double-cancellation blocking (`only 1 succeeds`), concurrent `book + add-seats`, and concurrent `book + soft-delete` consistency.
 - **Security & Auth (`auth.test.js`, `authSecurity.test.js`, `adminWorkflow.test.js`, `edgeCasesAndSecurity.test.js`)**: Password hashing (`bcrypt`), HTTP-only cookies, HMAC-signed CSRF validation, Origin checks, `tokenVersion` cross-session revocation on logout and admin rejection, `MASTER_ADMIN` constant-time `.env` authentication, zero portal enumeration on failed credentials, and strict RBAC/ownership checks.
 - **Events & Bookings (`eventsAdmin.test.js`, `eventsDiscovery.test.js`, `bookings.test.js`, `bookingsHistory.test.js`)**: Chronological filtering, price/date bounds via `Prisma.Decimal`, historical price snapshots, soft-delete booking preservation, and Admin approval gating for Organiser events.
-- **Frontend SPA (`frontend/tests/unit/*.test.{js,jsx}`)**: Auth forms, separate `/admin/login` & `/admin/register` portals, role-based guards (`ProtectedRoute`, `AdminRoute`, `OrganiserRoute`, `GuestOnlyRoute` with open-redirect protection), URL-synced event search, integer-cent booking previews with `409 Conflict` refetch recovery, `My Bookings` history/cancellation, Organiser dashboard, Master Admin dashboard, and global `401` session expiration handling.
+- **Frontend SPA (`frontend/tests/unit/*.test.{js,jsx}`)**: Auth forms, separate `/admin/login` & `/admin/register` portals, role-based guards (`ProtectedRoute`, `AdminRoute`, `OrganiserRoute`, `GuestOnlyRoute` with open-redirect protection), URL-synced event search & quick category/stock filters, `/events/:id` split dossier + scroll-locked modal details (`data-lenis-prevent`), exact integer-paise/cent INR (`₹`) checkout previews with rolling odometer totals and `409 Conflict` refetch recovery, 3D Theatre-Pass ticket stubs with cancellation, Organiser dashboard, Master Admin dashboard, and global `401` session expiration handling.
 
 ---
 
@@ -239,16 +241,17 @@ All automated tests and production builds were executed after the final code edi
 
 ### AI Tools Used
 
-- **Gemini (via Antigravity IDE agentic assistant)**: Used as a pair-architect and TDD implementation partner across the entire development lifecycle.
+- **Gemini (via Antigravity IDE agentic assistant)**: Used as a pair-architect, UI/motion engineer, and TDD implementation partner across the entire development lifecycle.
 
 ### How AI Was Used
 
 1. **Architecture Review & Phased Design**: Used Gemini to critically review my initial `Architecture.md` proposal against scalability, PostgreSQL concurrency correctness (`UPDATE ... RETURNING` vs read-then-write races), security (HTTP-only cookies, `tokenVersion` revocation, HMAC-signed double-submit CSRF tokens), monetary accuracy (`Prisma.Decimal` / integer cents), and Phase 1 vs Phase 2 module boundaries.
 2. **Chapter-by-Chapter Red-Green-Refactor TDD**: Followed a 15-chapter progression where failing tests (unit, real PostgreSQL integration/concurrency, and React Testing Library UI tests) were written and verified in the Red state before implementing modules in the Green/Refactor state.
 3. **Full-Stack Feature Implementation & Extensions**: Collaborated with Gemini to scaffold the Express modular monolith, Prisma schema & SQL constraints, React SPA components/hooks, and the Chapter 13 extension introducing `.env`-backed `MASTER_ADMIN` credentials, separate `/admin/login` and `/admin/register` approval flows, and `ORGANISER` event proposal approvals.
-4. **Live Browser Verification & Edge-Case Debugging**: Used AI-assisted live browser verification (`localhost`) and Vitest error diagnosis to surface and fix subtle real-world bugs—such as Express 5 `app.listen` swallowing `EADDRINUSE` when an error parameter wasn't checked in `server.js`, a `401` cache-clearing refetch race in React Query, and a navigation race between `GuestOnlyRoute` and `LoginForm` on `/admin/login`.
-5. **Commit Hygiene & Transparency**: Every AI-assisted commit carries a `Co-authored-by: Gemini <noreply@gemini.google.com>` trailer, and the exported unedited session transcript is preserved in [prompts/antigravity-session-transcript.jsonl](./prompts/antigravity-session-transcript.jsonl) (with local `.env` secrets redacted per guidelines).
+4. **FOYER UI/Motion Elevation & Interaction Polish**: Worked chapter-by-chapter from `Design.md` to elevate the frontend to the FOYER dark obsidian design system (`motion`, `lenis`, `lucide-react`), adding procedural `<canvas>` poster artwork with ambient RGB sampling, a 5-act discovery homepage, widescreen `/events/:id` split dossier, INR (`₹`) currency formatting, obsidian two-column checkout with rolling odometers, 3D tilting theatre-pass ticket stubs, and a Swiss operational Admin console.
+5. **Live Browser Verification & Edge-Case Debugging**: Used AI-assisted live browser verification (`localhost`) and Vitest error diagnosis to surface and fix real-world bugs—such as Express 5 `app.listen` swallowing `EADDRINUSE` when an error parameter wasn't checked in `server.js`, a `401` cache-clearing refetch race in React Query, a navigation race between `GuestOnlyRoute` and `LoginForm` on `/admin/login`, a React Router `<Outlet />` + `AnimatePresence` double-render on animated transitions, and Lenis wheel-hijacking inside modal dialogs (`data-lenis-prevent` + scroll lock).
+6. **Commit Hygiene & Transparency**: Every AI-assisted commit carries a `Co-authored-by: Gemini <noreply@gemini.google.com>` trailer, and the exported unedited session transcript is preserved in [prompts/antigravity-session-transcript.jsonl](./prompts/antigravity-session-transcript.jsonl) (with local `.env` secrets and home-directory paths redacted per guidelines).
 
 ### Reflection on AI Impact
 
-Using AI in an architect-led, test-first workflow significantly accelerated boilerplate, migration scripting, and exhaustive test matrix generation—especially real PostgreSQL concurrency and security boundary tests that are often skipped under time pressure. At the same time, keeping strict human approval checkpoints at every chapter and insisting on real database/browser checks prevented subtle runtime mismatches from slipping past mocks. Overall, AI elevated test depth, security discipline, and delivery speed while keeping all architectural decisions intentional and verifiable.
+Using AI in an architect-led, test-first workflow significantly accelerated boilerplate, migration scripting, exhaustive test matrix generation, and disciplined UI/motion polish—especially real PostgreSQL concurrency and security boundary tests that are often skipped under time pressure. At the same time, keeping strict human approval checkpoints at every chapter and insisting on real database/browser checks prevented subtle runtime mismatches from slipping past mocks. Overall, AI elevated test depth, visual craft, security discipline, and delivery speed while keeping all architectural decisions intentional and verifiable.

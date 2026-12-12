@@ -17,9 +17,10 @@ describe('Event Discovery & Filter Utilities (Chapter 11)', () => {
     expect(parsePriceToCents('12.345')).toBeNull();
     expect(parsePriceToCents('-5')).toBeNull();
 
-    expect(formatTicketPrice('45.50')).toBe('$45.50');
-    expect(formatTicketPrice('199.99')).toBe('$199.99');
-    expect(formatTicketPrice('1200.5')).toBe('$1,200.50');
+    expect(formatTicketPrice('45.50')).toBe('₹45.50');
+    expect(formatTicketPrice('199.99')).toBe('₹199.99');
+    expect(formatTicketPrice('1200.5')).toBe('₹1,200.50');
+    expect(formatTicketPrice('150000')).toBe('₹1,50,000.00');
   });
 
   it('validates date ranges and price ranges without floating-point drift', () => {

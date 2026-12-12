@@ -124,7 +124,7 @@ describe('Event Discovery & Search UI (Chapter 11)', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/events');
 
     const jazzCard = screen.getByRole('article', { name: /midnight jazz night/i });
-    expect(within(jazzCard).getByText('$45.50')).toBeInTheDocument();
+    expect(within(jazzCard).getByText('₹45.50')).toBeInTheDocument();
     expect(within(jazzCard).getByText(/blue note club/i)).toBeInTheDocument();
     expect(within(jazzCard).getByText(/120 seats available/i)).toBeInTheDocument();
     expect(within(jazzCard).getByRole('button', { name: /book/i })).toBeEnabled();
@@ -259,5 +259,144 @@ describe('Event Discovery & Search UI (Chapter 11)', () => {
 
     expect(await screen.findByText('Chamber Play')).toBeInTheDocument();
     expect(screen.getByText(/5 seats available \(low\)/i)).toBeInTheDocument();
+  });
+
+  it('toggles the secondary date/venue/price filter tray via its button control', async () => {
+    const user = userEvent.setup();
+    apiClient.get.mockResolvedValueOnce({ data: { events: SAMPLE_EVENTS } });
+
+    renderEventsPage({ user: SAMPLE_CUSTOMER });
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+
+    const toggleButton = screen.getByRole('button', { name: /hide filters/i });
+    expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText(/venue/i)).toBeInTheDocument();
+
+    await user.click(toggleButton);
+    expect(screen.getByRole('button', { name: /more filters/i })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.queryByLabelText(/venue/i)).not.toBeInTheDocument();
+  });
+
+  it('filters events directly via quick category navigation pills', async () => {
+    const user = userEvent.setup();
+    apiClient.get
+      .mockResolvedValueOnce({ data: { events: SAMPLE_EVENTS } })
+      .mockResolvedValueOnce({ data: { events: [SAMPLE_EVENTS[1]] } });
+
+    renderEventsPage({ user: SAMPLE_CUSTOMER });
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+
+    const quickNav = screen.getByRole('group', { name: /quick categories/i });
+    await user.click(within(quickNav).getByRole('button', { name: /^sports$/i }));
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith('/events/search', {
+        params: { category: 'sports' },
+      });
+    });
+    expect(screen.getByTestId('location-search')).toHaveTextContent('category=sports');
+    expect(await screen.findByText('Championship Arena Finals')).toBeInTheDocument();
+  });
+
+  it('opens an immersive Event Details modal backed by /events/:id and transitions to booking', async () => {
+    const user = userEvent.setup();
+    apiClient.get.mockImplementation((url) => {
+      if (url === '/events') {
+        return Promise.resolve({ data: { events: [SAMPLE_EVENTS[0]] } });
+      }
+      if (url === `/events/${SAMPLE_EVENTS[0].id}`) {
+        return Promise.resolve({ data: { event: SAMPLE_EVENTS[0] } });
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    renderEventsPage({ user: SAMPLE_CUSTOMER });
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+
+    const jazzCard = screen.getByRole('article', { name: /midnight jazz night/i });
+    await user.click(within(jazzCard).getByRole('button', { name: /view details/i }));
+
+    const detailDialog = await screen.findByRole('dialog');
+    expect(within(detailDialog).getByText('Midnight Jazz Night')).toBeInTheDocument();
+    expect(within(detailDialog).getByText(/blue note club/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith(`/events/${SAMPLE_EVENTS[0].id}`);
+    });
+
+    await user.click(within(detailDialog).getByRole('button', { name: /book tickets/i }));
+
+    const bookDialog = await screen.findByRole('dialog');
+    expect(within(bookDialog).getByRole('heading', { name: /book tickets/i })).toBeInTheDocument();
+  });
+
+  it('cycles featured marquee shows in Act I hero and filters via Act IV Category Directory', async () => {
+    const user = userEvent.setup();
+    apiClient.get
+      .mockResolvedValueOnce({ data: { events: SAMPLE_EVENTS } })
+      .mockResolvedValueOnce({ data: { events: [SAMPLE_EVENTS[1]] } });
+
+    renderEventsPage({ user: SAMPLE_CUSTOMER });
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+
+    const marqueeNav = screen.getByRole('group', { name: /featured stage switcher/i });
+    const stageButtons = within(marqueeNav).getAllByRole('button');
+    expect(stageButtons.length).toBeGreaterThanOrEqual(2);
+    await user.click(stageButtons[1]);
+
+    expect(screen.getByTestId('hero-marquee-stage')).toHaveTextContent(/championship arena finals/i);
+
+    const directory = screen.getByRole('region', { name: /stage disciplines/i });
+    await user.click(within(directory).getByRole('button', { name: /sports/i }));
+
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenCalledWith('/events/search', {
+        params: { category: 'sports' },
+      });
+    });
+  });
+
+  it('displays dismissible active filter chips, supports client-side sorting, and switches between Timetable and Poster Gallery views', async () => {
+    const user = userEvent.setup();
+    apiClient.get
+      .mockResolvedValueOnce({ data: { events: SAMPLE_EVENTS } })
+      .mockResolvedValueOnce({ data: { events: [SAMPLE_EVENTS[0]] } });
+
+    renderEventsPage({
+      initialEntry: '/?category=concert&minPrice=20.00',
+      user: SAMPLE_CUSTOMER,
+    });
+
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+
+    // Active filter chips appear and individual chip removal updates URL/search
+    const chipGroup = screen.getByRole('list', { name: /active filters/i });
+    expect(within(chipGroup).getByText(/category: concert/i)).toBeInTheDocument();
+    expect(within(chipGroup).getByText(/min price: ₹20\.00/i)).toBeInTheDocument();
+
+    await user.click(
+      within(chipGroup).getByRole('button', { name: /remove lower price bound/i }),
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('location-search')).toHaveTextContent('category=concert');
+      expect(screen.getByTestId('location-search')).not.toHaveTextContent('minPrice=');
+    });
+
+    // View mode toggle between Poster Gallery and Timetable
+    const galleryToggle = screen.getByRole('button', { name: /poster gallery/i });
+    const timetableToggle = screen.getByRole('button', { name: /timetable/i });
+    expect(galleryToggle).toHaveAttribute('aria-pressed', 'true');
+    await user.click(timetableToggle);
+    expect(timetableToggle).toHaveAttribute('aria-pressed', 'true');
+    await user.click(galleryToggle);
+    expect(galleryToggle).toHaveAttribute('aria-pressed', 'true');
+
+    // Client-side sort option control works cleanly
+    const sortSelect = screen.getByLabelText(/sort/i);
+    await user.selectOptions(sortSelect, 'price-desc');
+    expect(sortSelect).toHaveValue('price-desc');
   });
 });

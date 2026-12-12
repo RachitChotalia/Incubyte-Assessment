@@ -133,15 +133,15 @@ describe('My Bookings & Cancellation UI (Chapter 12)', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/bookings/me');
 
     const upcomingCard = screen.getByRole('article', { name: /midnight jazz night/i });
-    expect(within(upcomingCard).getByText('$91.00')).toBeInTheDocument();
-    expect(within(upcomingCard).getByText('2 tickets ($45.50 each)')).toBeInTheDocument();
+    expect(within(upcomingCard).getByText('₹91.00')).toBeInTheDocument();
+    expect(within(upcomingCard).getByText('2 tickets (₹45.50 each)')).toBeInTheDocument();
     expect(within(upcomingCard).getByText('CONFIRMED')).toBeInTheDocument();
     expect(
       within(upcomingCard).getByRole('button', { name: /cancel booking/i }),
     ).toBeEnabled();
 
     const deletedCard = screen.getByRole('article', { name: /archived orchestra gala/i });
-    expect(within(deletedCard).getByText('$80.00')).toBeInTheDocument();
+    expect(within(deletedCard).getByText('₹80.00')).toBeInTheDocument();
     expect(within(deletedCard).getByText('CANCELLED')).toBeInTheDocument();
     expect(within(deletedCard).getByText(/event removed/i)).toBeInTheDocument();
     expect(
@@ -149,7 +149,7 @@ describe('My Bookings & Cancellation UI (Chapter 12)', () => {
     ).not.toBeInTheDocument();
 
     const pastCard = screen.getByRole('article', { name: /completed tech summit/i });
-    expect(within(pastCard).getByText('$60.00')).toBeInTheDocument();
+    expect(within(pastCard).getByText('₹60.00')).toBeInTheDocument();
     expect(within(pastCard).getByText(/event started/i)).toBeInTheDocument();
     expect(
       within(pastCard).queryByRole('button', { name: /cancel booking/i }),
@@ -243,5 +243,31 @@ describe('My Bookings & Cancellation UI (Chapter 12)', () => {
 
     expect(await screen.findByText(/no bookings yet/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /browse events/i })).toHaveAttribute('href', '/');
+  });
+
+  it('displays patron wallet identity, supports Upcoming/Past tabs, and renders physical stub metadata', async () => {
+    const user = userEvent.setup();
+    apiClient.get.mockResolvedValueOnce({ data: { bookings: SAMPLE_BOOKINGS } });
+
+    renderMyBookings();
+
+    expect(await screen.findByText('Midnight Jazz Night')).toBeInTheDocument();
+    expect(screen.getByText(/alice@example\.com/i)).toBeInTheDocument();
+
+    const upcomingCard = screen.getByRole('article', { name: /midnight jazz night/i });
+    expect(within(upcomingCard).getByText(/VALID ENTRY/i)).toBeInTheDocument();
+    expect(within(upcomingCard).getByText(/PASS · #/i)).toBeInTheDocument();
+
+    const cancelledCard = screen.getByRole('article', { name: /archived orchestra gala/i });
+    expect(within(cancelledCard).getByText(/ADMISSION VOID/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^upcoming \(1\)$/i }));
+    expect(screen.getByText('Midnight Jazz Night')).toBeInTheDocument();
+    expect(screen.queryByText('Completed Tech Summit')).not.toBeInTheDocument();
+    expect(screen.queryByText('Archived Orchestra Gala')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^past \(1\)$/i }));
+    expect(screen.getByText('Completed Tech Summit')).toBeInTheDocument();
+    expect(screen.queryByText('Midnight Jazz Night')).not.toBeInTheDocument();
   });
 });
