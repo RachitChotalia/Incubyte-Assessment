@@ -24,7 +24,7 @@ function getCookieOptions(env) {
   return {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'none',
     path: '/',
   };
 }
