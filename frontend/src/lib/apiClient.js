@@ -1,3 +1,4 @@
+
 import axios from 'axios';
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
@@ -41,7 +42,9 @@ export function normalizeApiError(error) {
  * in-memory CSRF token synchronization, and loop-safe 401 handling.
  */
 export function createApiClient({
-  baseURL = import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL = import.meta.env.DEV
+    ? '/api'
+    : `${import.meta.env.VITE_API_URL}/api`,
   adapter,
   onUnauthorized,
 } = {}) {
@@ -76,11 +79,13 @@ export function createApiClient({
 
   client.interceptors.request.use(async (config) => {
     const method = (config.method || 'get').toLowerCase();
+
     if (!MUTATING_METHODS.has(method)) {
       return config;
     }
 
     const token = csrfToken || (await ensureCsrfToken());
+
     if (token) {
       config.headers = config.headers || {};
       config.headers['X-CSRF-Token'] = token;
@@ -94,14 +99,22 @@ export function createApiClient({
       if (response?.data?.csrfToken) {
         csrfToken = response.data.csrfToken;
       }
+
       return response;
     },
     (error) => {
       const status = error?.response?.status;
       const requestUrl = error?.config?.url || '';
-      const shouldSkip = SKIP_UNAUTHORIZED_URLS.some((path) => requestUrl.includes(path));
 
-      if (status === 401 && !shouldSkip && typeof unauthorizedHandler === 'function') {
+      const shouldSkip = SKIP_UNAUTHORIZED_URLS.some((path) =>
+        requestUrl.includes(path),
+      );
+
+      if (
+        status === 401 &&
+        !shouldSkip &&
+        typeof unauthorizedHandler === 'function'
+      ) {
         unauthorizedHandler(error);
       }
 
@@ -112,10 +125,13 @@ export function createApiClient({
   client.setCsrfToken = (token) => {
     csrfToken = token;
   };
+
   client.getCsrfToken = () => csrfToken;
+
   client.clearCsrfToken = () => {
     csrfToken = null;
   };
+
   client.setUnauthorizedHandler = (handler) => {
     unauthorizedHandler = handler;
   };
